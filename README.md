@@ -1,1 +1,14 @@
-# consultorio-digital
+# Consultório Digital
+
+Prontuário local para terapeuta. Veja [CLAUDE.md](CLAUDE.md) para regras e escopo.
+
+## Como rodar (Windows)
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.exemplo .env          # e troque a chave
+.venv\Scripts\python -m scripts.seed   # cria o banco com dados FICTÍCIOS
+.venv\Scripts\python -m pytest         # roda os testes
+.venv\Scripts\uvicorn app.main:app --reload   # abre em http://localhost:8000/saude
+```
