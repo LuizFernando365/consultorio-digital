@@ -1,0 +1,45 @@
+"""Tabelas do banco. Fase 1: Paciente e Sessao."""
+
+from datetime import date, datetime
+from enum import Enum
+
+from sqlmodel import Field, SQLModel
+
+
+def agora() -> datetime:
+    """Data/hora atual com o fuso do computador (o SQLModel exige fuso)."""
+    return datetime.now().astimezone()
+
+
+class StatusPaciente(str, Enum):
+    ATIVO = "ativo"
+    ALTA = "alta"
+    ARQUIVO = "arquivo"
+
+
+class OrigemSessao(str, Enum):
+    ATENDIMENTO = "atendimento"
+    MIGRADO_PAPEL = "migrado_papel"
+
+
+class Paciente(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    nome: str = Field(index=True)
+    nascimento: date
+    contato: str
+    responsavel: str | None = None  # obrigatório na prática se for menor de idade
+    data_inicio: date
+    # Paciente nunca é apagado: só muda de status.
+    status: StatusPaciente = StatusPaciente.ATIVO
+    criado_em: datetime = Field(default_factory=agora)
+
+
+class Sessao(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    paciente_id: int = Field(foreign_key="paciente.id", index=True)
+    data_sessao: date  # quando a sessão aconteceu (pode ser anos atrás)
+    data_registro: datetime = Field(default_factory=agora)  # quando foi digitada
+    origem: OrigemSessao = OrigemSessao.ATENDIMENTO
+    observacao: str
+    # Texto nunca é sobrescrito: uma correção é uma nova Sessao apontando para a original.
+    corrige_sessao_id: int | None = Field(default=None, foreign_key="sessao.id")
