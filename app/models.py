@@ -37,8 +37,11 @@ class Paciente(SQLModel, table=True):
 class Sessao(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     paciente_id: int = Field(foreign_key="paciente.id", index=True)
-    data_sessao: date  # quando a sessão aconteceu (pode ser anos atrás)
-    data_registro: datetime = Field(default_factory=agora)  # quando foi digitada
+    # Quando a sessão aconteceu. Só a data, sem hora e sem fuso (ver ADR 0002):
+    # fichas do papel não têm hora, e um fuso poderia mudar o dia.
+    data_sessao: date
+    # Quando foi digitada no sistema. Data e hora com fuso, gravada em UTC.
+    data_registro: datetime = Field(default_factory=agora)
     origem: OrigemSessao = OrigemSessao.ATENDIMENTO
     observacao: str
     # Texto nunca é sobrescrito: uma correção é uma nova Sessao apontando para a original.
