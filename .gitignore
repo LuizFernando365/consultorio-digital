@@ -1,0 +1,52 @@
+# ==== DADOS SENSÍVEIS (nunca commitar) ====
+# Banco de dados
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+dados/
+
+# Anexos e backups
+anexos/
+backups/
+
+# Áudios de ditado
+*.wav
+*.mp3
+*.webm
+*.ogg
+*.m4a
+audios/
+
+# Segredos
+.env
+.env.*
+!.env.exemplo
+*.key
+*.pem
+rclone.conf
+
+# ==== PYTHON ====
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==== EMPACOTAMENTO (PyInstaller) ====
+build/
+dist/
+*.spec
+
+# ==== MODELOS DE IA (arquivos grandes) ====
+modelos/
+
+# ==== EDITOR / SISTEMA ====
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+.claude/settings.local.json
