@@ -40,16 +40,24 @@ def nome_seguro(nome: str | None) -> str:
     return nome[:120] or "anexo"
 
 
-def anexar(s: Session, paciente: Paciente, dados: bytes, nome: str | None,
-           sessao_id: int | None = None) -> Anexo | str:
-    """Valida e guarda. Devolve o Anexo criado ou o código do erro (chave de ERROS)."""
+def problema(dados: bytes) -> str | None:
+    """Código do erro (chave de ERROS) se o arquivo não pode ser anexado; None se está tudo certo."""
     if not dados:
         return "vazio"
     if len(dados) > LIMITE_BYTES:
         return "grande"
-    tipo = detectar_tipo(dados)
-    if tipo is None:
+    if detectar_tipo(dados) is None:
         return "tipo"
+    return None
+
+
+def anexar(s: Session, paciente: Paciente, dados: bytes, nome: str | None,
+           sessao_id: int | None = None) -> Anexo | str:
+    """Valida e guarda. Devolve o Anexo criado ou o código do erro (chave de ERROS)."""
+    erro = problema(dados)
+    if erro:
+        return erro
+    tipo = detectar_tipo(dados)
     if sessao_id is not None:
         sessao = s.get(Sessao, sessao_id)
         if sessao is None or sessao.paciente_id != paciente.id:

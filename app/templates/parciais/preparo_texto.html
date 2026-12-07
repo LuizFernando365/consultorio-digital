@@ -1,0 +1,14 @@
+{#- Conteúdo de uma preparação de sessão (ADR 0011): resumo, pontos para retomar e sugestões. -#}
+{% macro preparo_texto(p) -%}
+<div class="preparo-texto">
+  <p>{{ p.resumo }}</p>
+  {% if p.retomar %}
+  <h4>Retomar</h4>
+  <ul>{% for linha in p.retomar.splitlines() if linha.strip() %}<li>{{ linha }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if p.sugestoes %}
+  <h4>Sugestões para a sessão</h4>
+  <ul>{% for linha in p.sugestoes.splitlines() if linha.strip() %}<li>{{ linha }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
+{%- endmacro %}

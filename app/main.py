@@ -11,9 +11,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.datastructures import UploadFile as StarletteUploadFile
 from sqlmodel import Session, select
 
-from app import acesso, anexos, backup, config, ditado, financeiro, migracao, servicos
+from app import acesso, anexos, backup, config, ditado, financeiro, migracao, preparo, servicos
 from app.db import engine_padrao, obter_sessao
 from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, StatusPagamento, Usuaria
 
@@ -25,6 +26,7 @@ async def ao_abrir(app_: FastAPI):
     """Antes de atender a primeira tela: cria ou atualiza o banco (ADR 0009)."""
     app_.state.preparar_banco()
     yield
+    app_.state.preparador.encerrar()  # nenhuma preparação mexe no banco depois de fechado (ADR 0011)
 
 
 app = FastAPI(title="Consultório Digital", lifespan=ao_abrir)
@@ -32,6 +34,8 @@ app.state.preparar_banco = lambda: migracao.atualizar_banco(engine_padrao(), con
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
 app.state.sessoes = acesso.Sessoes(config.minutos_inatividade())
 app.state.transcritor = ditado.TranscritorWhisper(config.caminho_modelo_ditado())
+app.state.preparador = preparo.Preparador(
+    preparo.OllamaCliente(config.endereco_ollama(), config.modelo_preparo()), engine_padrao)
 telas = Jinja2Templates(directory=PASTA / "templates")
 
 Banco = Annotated[Session, Depends(obter_sessao)]
@@ -396,6 +400,7 @@ def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = "", 
         paciente=paciente,
         idade=servicos.idade(paciente.nascimento, date.today()),
         sessoes=servicos.sessoes_do_paciente(s, paciente_id),
+        preparos=preparo.preparos_por_sessao(s, paciente_id),
         anexos=lista_anexos,
         anexos_por_sessao=por_sessao,
         aviso=aviso,
@@ -485,16 +490,31 @@ def sessoes_recentes(request: Request, s: Banco, paciente_id: str = ""):
     return tela(request, "parciais/recentes.html", paciente=paciente, recentes=recentes)
 
 
+async def _arquivos_do_formulario(request: Request) -> list[tuple[str, bytes]]:
+    """Fotos ou PDF da ficha enviados com a sessão (ADR 0007), como (nome, conteúdo).
+
+    Sem arquivo escolhido, o navegador manda o campo vazio, que chega como texto: é ignorado.
+    """
+    formulario = await request.form()
+    return [
+        (arquivo.filename, await arquivo.read(anexos.LIMITE_BYTES + 1))
+        for arquivo in formulario.getlist("arquivos")
+        if isinstance(arquivo, StarletteUploadFile) and arquivo.filename
+    ]
+
+
 @app.post("/sessoes", response_class=HTMLResponse)
 def criar_sessao(
     request: Request,
     s: Banco,
+    recebidos: Annotated[list[tuple[str, bytes]], Depends(_arquivos_do_formulario)],
     paciente_id: Annotated[str, Form()] = "",
     data_sessao: Annotated[str, Form()] = "",
     origem: Annotated[str, Form()] = "atendimento",
     observacao: Annotated[str, Form()] = "",
     valor: Annotated[str, Form()] = "",
     pagamento: Annotated[str, Form()] = "pendente",
+    preparo_id: Annotated[str, Form()] = "",
 ):
     paciente = s.get(Paciente, int(paciente_id)) if paciente_id.isdigit() else None
     data_ = ler_data(data_sessao)
@@ -507,17 +527,58 @@ def criar_sessao(
         centavos, erros["valor"] = None, str(erro)
     if pagamento_ == StatusPagamento.PAGO and centavos is None and "valor" not in erros:
         erros["valor"] = "Para marcar como pago, informe o valor da sessão."
+    for nome, dados in recebidos:
+        if codigo := anexos.problema(dados):
+            erros["arquivos"] = f"{anexos.nome_seguro(nome)}: {anexos.ERROS[codigo]}"
+            break
+    if erros and recebidos and "arquivos" not in erros:
+        erros["arquivos"] = "Por segurança, o navegador não guarda os arquivos: escolha-os de novo."
     if erros:
         dados = dict(paciente_id=paciente.id if paciente else None, data_sessao=data_sessao,
                      origem=origem_.value, observacao=observacao, valor=valor, pagamento=pagamento_.value)
         return _tela_sessao(request, s, dados, erros, 422)
-    s.add(Sessao(
+    sessao = Sessao(
         paciente_id=paciente.id, data_sessao=data_, origem=origem_, observacao=observacao.strip(),
         valor_centavos=centavos, pagamento=pagamento_,
         pago_em=financeiro.agora() if pagamento_ == StatusPagamento.PAGO else None,
-    ))
+    )
+    s.add(sessao)
     s.commit()
+    for nome, dados in recebidos:
+        anexos.anexar(s, paciente, dados, nome, sessao.id)
+    # A preparação que estava na tela vai junto com a sessão; e já começa a próxima (ADR 0011).
+    preparo.ligar_a_sessao(s, int(preparo_id) if preparo_id.isdigit() else None, sessao)
+    request.app.state.preparador.agendar(paciente.id)
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=sessao", status_code=303)
+
+
+# ---------- preparação da sessão (ADR 0011) ----------
+
+def _tela_preparo(request: Request, s: Session, paciente_id: int | None) -> HTMLResponse:
+    preparador = request.app.state.preparador
+    paciente = s.get(Paciente, paciente_id) if paciente_id else None
+    atual = preparo.preparo_atual(s, paciente.id) if paciente else None
+    ate = s.get(Sessao, atual.ultima_sessao_id) if atual and atual.ultima_sessao_id else None
+    tem_sessoes = bool(paciente and servicos.sessoes_do_paciente(s, paciente.id, limite=1))
+    return tela(
+        request, "parciais/preparo.html",
+        paciente=paciente, preparo=atual, ate=ate, tem_sessoes=tem_sessoes,
+        disponivel=preparador.disponivel(),
+        preparando=bool(paciente) and preparador.preparando(paciente.id),
+        falha=preparador.falhas.get(paciente.id) if paciente else None,
+    )
+
+
+@app.get("/sessoes/preparo", response_class=HTMLResponse)
+def ver_preparo(request: Request, s: Banco, paciente_id: str = ""):
+    return _tela_preparo(request, s, int(paciente_id) if paciente_id.isdigit() else None)
+
+
+@app.post("/pacientes/{paciente_id}/preparo", response_class=HTMLResponse)
+def pedir_preparo(request: Request, s: Banco, paciente_id: int):
+    _paciente_ou_404(s, paciente_id)
+    request.app.state.preparador.agendar(paciente_id)
+    return _tela_preparo(request, s, paciente_id)
 
 
 # ---------- pagamento e relatório (ADR 0010) ----------

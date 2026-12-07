@@ -1,0 +1,53 @@
+{#- Preparação da sessão na tela "Nova sessão" (ADR 0011). Enquanto a IA trabalha, a área se atualiza sozinha. -#}
+{% from "icones.html" import icone %}
+{% from "parciais/preparo_texto.html" import preparo_texto %}
+<div id="preparo" class="preparo"
+     {%- if preparando %} hx-get="/sessoes/preparo?paciente_id={{ paciente.id }}" hx-trigger="every 4s" hx-swap="outerHTML"{% endif %}>
+  {% macro botao(rotulo) -%}
+  <button type="button" class="botao-contorno" hx-post="/pacientes/{{ paciente.id }}/preparo"
+          hx-target="#preparo" hx-swap="outerHTML">{{ icone("brilho", 16) }} {{ rotulo }}</button>
+  {%- endmacro %}
+
+  {% if not paciente %}
+  <p class="preparo-linha suave">{{ icone("brilho", 16) }} Escolha o paciente para ver a preparação da sessão.</p>
+
+  {% elif preparo %}
+  {% set nova = preparo.usada_na_sessao_id is none %}
+  {% if nova %}<input type="hidden" name="preparo_id" value="{{ preparo.id }}">{% endif %}
+  <details open>
+    <summary>
+      <span class="preparo-titulo">{{ icone("brilho", 17) }} Preparação da sessão</span>
+      <span class="suave preparo-meta">
+        {% if ate %}até a sessão de {{ ate.data_sessao | data_br }} · {% endif %}gerada em {{ preparo.criado_em | datahora }}
+      </span>
+      {% if preparando %}<span class="pilula pilula-dourado">Atualizando…</span>{% endif %}
+    </summary>
+    {% if not nova and not preparando %}
+    <p class="preparo-aviso">Esta preparação já foi usada numa sessão anterior.{% if disponivel %} Gere uma nova para hoje.{% endif %}</p>
+    {% endif %}
+    {{ preparo_texto(preparo) }}
+    <footer>
+      <small class="suave">Gerada pela IA neste computador, a partir das suas anotações. É um apoio: confira com o que você registrou.</small>
+      {% if disponivel and not preparando %}{{ botao("Gerar de novo") }}{% endif %}
+    </footer>
+  </details>
+
+  {% elif preparando %}
+  <p class="preparo-linha"><span class="girando" aria-hidden="true"></span>
+    Preparando o resumo das últimas sessões… pode levar um ou dois minutos. Pode ir escrevendo.</p>
+
+  {% elif not tem_sessoes %}
+  <p class="preparo-linha suave">{{ icone("brilho", 16) }} Primeira sessão: a preparação aparece depois que a primeira for registrada.</p>
+
+  {% elif not disponivel %}
+  <p class="preparo-linha suave" title="Instale o Ollama e o modelo (veja docs/preparo.md)">{{ icone("brilho", 16) }} Preparação com IA não instalada.</p>
+
+  {% else %}
+  <p class="preparo-linha">{{ icone("brilho", 16) }}
+    <span>Ainda não há preparação para {{ paciente.nome.split()[0] }}.</span> {{ botao("Preparar agora") }}</p>
+  {% endif %}
+
+  {% if falha and not preparando %}
+  <p class="erro preparo-falha">Não foi possível preparar: {{ falha }}{% if disponivel and paciente %} {{ botao("Tentar de novo") }}{% endif %}</p>
+  {% endif %}
+</div>

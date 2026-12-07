@@ -80,3 +80,13 @@ def minutos_inatividade() -> int:
         return max(1, int(os.environ.get("CONSULTORIO_MINUTOS_INATIVIDADE", "15")))
     except ValueError:
         return 15
+
+
+def endereco_ollama() -> str:
+    """Onde o Ollama (IA local da preparação de sessão, ADR 0011) atende. Só no próprio computador."""
+    return os.environ.get("CONSULTORIO_OLLAMA", "http://127.0.0.1:11434").rstrip("/")
+
+
+def modelo_preparo() -> str:
+    """Modelo do Ollama usado para resumir as sessões e sugerir o foco da próxima."""
+    return os.environ.get("CONSULTORIO_MODELO_PREPARO", "gemma3:4b").strip()

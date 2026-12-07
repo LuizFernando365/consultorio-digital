@@ -14,7 +14,7 @@
 {% block conteudo %}
 <div class="grade grade-formulario">
   <section class="cartao formulario">
-    <form method="post" action="/sessoes" class="form-sessao" novalidate>
+    <form method="post" action="/sessoes" class="form-sessao" enctype="multipart/form-data" novalidate>
       <label class="duplo">Paciente
         <select name="paciente_id" hx-get="/sessoes/recentes" hx-trigger="change" hx-target="#recentes"{{ invalido("paciente_id") }}>
           <option value="">Escolha o paciente…</option>
@@ -31,13 +31,25 @@
         {{ campo_erro("data_sessao") }}
       </label>
 
-      <fieldset class="segmentado duplo">
-        <legend>Origem</legend>
-        {% for valor, rotulo, ico in [("atendimento", "Atendimento", "nova_sessao"), ("migrado_papel", "Migrado do papel", "papel")] %}
-        <label><input type="radio" name="origem" value="{{ valor }}"{% if dados.origem == valor %} checked{% endif %}>
-          <span>{{ icone(ico, 18) }} {{ rotulo }}</span></label>
-        {% endfor %}
-      </fieldset>
+      <div class="duplo origem-e-anexos">
+        <fieldset class="segmentado">
+          <legend>Origem</legend>
+          {% for valor, rotulo, ico in [("atendimento", "Atendimento", "nova_sessao"), ("migrado_papel", "Migrado do papel", "papel")] %}
+          <label><input type="radio" name="origem" value="{{ valor }}"{% if dados.origem == valor %} checked{% endif %}>
+            <span>{{ icone(ico, 18) }} {{ rotulo }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <div class="anexos-sessao">
+          <label class="escolher-arquivo">
+            <input type="file" name="arquivos" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                   onchange="this.nextElementSibling.textContent = this.files.length > 1 ? this.files.length + ' arquivos escolhidos' : (this.files[0] ? this.files[0].name : 'Anexar foto ou PDF da ficha…')"
+                   {{ invalido("arquivos") }}>
+            <span>{{ icone("clipe", 16) }} Anexar foto ou PDF da ficha…</span>
+          </label>
+          <small class="suave">Opcional · PDF, JPG ou PNG · até 15 MB cada</small>
+          {{ campo_erro("arquivos") }}
+        </div>
+      </div>
 
       <div class="campo-valor">
         <label for="valor">Valor da sessão</label>
@@ -51,6 +63,11 @@
           <input type="checkbox" role="switch" name="pagamento" value="pago"{% if dados.pagamento == "pago" %} checked{% endif %}>
           Já foi pago
         </label>
+      </div>
+
+      <div class="inteiro preparo-campo" hx-get="/sessoes/preparo" hx-trigger="load, change from:select[name=paciente_id]"
+           hx-include="[name=paciente_id]" hx-target="find #preparo" hx-swap="outerHTML">
+        <div id="preparo" class="preparo"></div>
       </div>
 
       <div class="inteiro observacao-campo">
@@ -68,6 +85,7 @@
         <textarea id="observacao" name="observacao" placeholder="Como foi a sessão… (digite ou use o ditado)"{{ invalido("observacao") }}>{{ dados.observacao or '' }}</textarea>
         {{ campo_erro("observacao") }}
       </div>
+
 
       <footer class="acoes inteiro">
         <p class="suave">{{ icone("relogio", 16) }} Depois de salvo, o texto não é alterado: correções viram uma nova entrada com data.</p>

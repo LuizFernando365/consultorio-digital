@@ -1,4 +1,4 @@
-"""Tabelas do banco: Usuaria, RegistroAcesso, RegistroBackup, Paciente, Sessao (com pagamento) e Anexo."""
+"""Tabelas do banco: Usuaria, RegistroAcesso, RegistroBackup, Paciente, Sessao (com pagamento), Anexo e PreparoSessao."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -114,3 +114,21 @@ class AnexoConteudo(SQLModel, table=True):
 
     anexo_id: int = Field(foreign_key="anexo.id", primary_key=True)
     dados: bytes
+
+
+class PreparoSessao(SQLModel, table=True):
+    """Preparação de sessão gerada pela IA local (ADR 0011): resumo do acompanhamento e sugestões.
+
+    Uma nova é gerada depois de cada sessão registrada. Quando a terapeuta salva a sessão seguinte,
+    a preparação que estava na tela fica ligada a ela (usada_na_sessao_id). Nunca é editada.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    paciente_id: int = Field(foreign_key="paciente.id", index=True)
+    criado_em: datetime = Field(default_factory=agora)
+    modelo: str  # qual modelo de IA gerou
+    ultima_sessao_id: int | None = Field(default=None, foreign_key="sessao.id")  # até onde ela leu
+    resumo: str
+    retomar: str = ""  # um ponto por linha: coisas que o paciente trouxe e ficaram em aberto
+    sugestoes: str = ""  # um ponto por linha: focos sugeridos para a próxima sessão
+    usada_na_sessao_id: int | None = Field(default=None, foreign_key="sessao.id", index=True)

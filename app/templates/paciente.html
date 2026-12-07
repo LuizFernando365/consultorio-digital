@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "icones.html" import icone %}
+{% from "parciais/preparo_texto.html" import preparo_texto %}
 {% block titulo_aba %}{{ paciente.nome }}{% endblock %}
 {% block titulo %}{{ paciente.nome }}{% endblock %}
 {% block subtitulo %}Ficha do paciente e histórico de sessões.{% endblock %}
@@ -57,6 +58,12 @@
             <span class="suave">registrada em {{ s.data_registro | datahora }}</span>
           </p>
           <p class="observacao">{{ s.observacao }}</p>
+          {% if preparos.get(s.id) %}
+          <details class="preparo-usado">
+            <summary>{{ icone("brilho", 15) }} Preparação usada nesta sessão</summary>
+            {{ preparo_texto(preparos[s.id]) }}
+          </details>
+          {% endif %}
           {% include "parciais/pagamento_sessao.html" %}
           {% if anexos_por_sessao.get(s.id) %}
           <p class="anexos-da-sessao">
