@@ -315,6 +315,7 @@ p { margin: 0; }
 .dados dd { margin: 0; text-align: right; font-weight: 500; }
 
 .historico { grid-column: span 3; }
+.grade-ficha .historico { grid-column: span 2; }
 .linha-tempo { list-style: none; padding: 0 6px 0 0; margin: 0; }
 .linha-tempo li {
   list-style: none; display: grid; grid-template-columns: 76px 1fr; gap: 18px;
@@ -399,7 +400,7 @@ p { margin: 0; }
 @media (max-width: 1150px) {
   .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grade-inicio { grid-template-rows: none; }
-  .atencao, .historico, .formulario { grid-column: 1 / -1; }
+  .atencao, .historico, .grade-ficha .historico, .anexos-cartao, .formulario { grid-column: 1 / -1; }
   .cabecalho { flex-wrap: wrap; }
 }
 
@@ -513,3 +514,37 @@ p { margin: 0; }
 @keyframes pulsar { 50% { opacity: 0.35; } }
 .observacao-campo textarea { margin-top: 0; }
 
+/* ---------- Anexos ---------- */
+.aviso-erro { background: #f8e3de; color: var(--erro); }
+.anexos-cartao { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.lista-anexos { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; align-content: start; }
+.lista-anexos li { list-style: none; margin: 0; }
+.lista-anexos a {
+  display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: var(--raio-pequeno); color: var(--texto);
+}
+.lista-anexos a:hover { background: var(--campo); }
+.lista-anexos strong { display: block; font-weight: 500; font-size: 0.9rem; overflow-wrap: anywhere; }
+.lista-anexos small { color: var(--texto-suave); font-size: 0.78rem; }
+.tipo-anexo {
+  flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  background: var(--dourado-claro); color: var(--dourado-escuro); font-size: 0.7rem; font-weight: 700;
+}
+.vazio-compacto { flex: 1; padding: 8px; font-size: 0.88rem; }
+.enviar-anexo { margin: 0; border-top: 1px solid var(--linha); padding-top: 12px; display: grid; gap: 8px; }
+.escolher-arquivo { position: relative; margin: 0; }
+.escolher-arquivo input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.escolher-arquivo span {
+  display: block; padding: 0.55rem 0.9rem; border: 1.5px dashed var(--petroleo-medio); border-radius: var(--raio-pequeno);
+  color: var(--petroleo); font-weight: 500; font-size: 0.88rem; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.escolher-arquivo:hover span, .escolher-arquivo input:focus-visible + span { background: var(--petroleo-claro); }
+.enviar-anexo label { margin: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.enviar-anexo select { margin: 4px 0 0; padding-block: 0.45rem; font-size: 0.88rem; }
+.enviar-anexo .botao-primario { width: 100%; margin: 0; }
+.anexos-da-sessao { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-anexo {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  background: var(--dourado-claro); color: var(--dourado-escuro); font-size: 0.8rem; font-weight: 500;
+}
+.chip-anexo:hover { background: var(--dourado); color: var(--branco); }

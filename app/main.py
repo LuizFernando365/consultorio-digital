@@ -3,15 +3,16 @@
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import acesso, config, ditado, servicos
+from app import acesso, anexos, config, ditado, servicos
 from app.db import obter_sessao
 from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
 
@@ -53,11 +54,13 @@ telas.env.filters.update(
     datahora=datahora_local,
     iniciais=iniciais,
     idade=lambda nascimento: servicos.idade(nascimento, date.today()),
+    tamanho=anexos.tamanho_legivel,
 )
 telas.env.globals.update(
     MESES=servicos.MESES,
     DIAS_SEMANA=servicos.DIAS_SEMANA,
     ORIGEM_ROTULO=servicos.ORIGEM_ROTULO,
+    ROTULO_TIPO=anexos.ROTULO_TIPO,
     STATUS_ROTULO=servicos.STATUS_ROTULO,
     StatusPaciente=StatusPaciente,
     timedelta=timedelta,
@@ -308,10 +311,15 @@ def criar_paciente(
 
 
 @app.get("/pacientes/{paciente_id}", response_class=HTMLResponse)
-def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = ""):
+def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = "", erro_anexo: str = ""):
     paciente = s.get(Paciente, paciente_id)
     if paciente is None:
         raise HTTPException(404, "Paciente não encontrado")
+    lista_anexos = anexos.anexos_do_paciente(s, paciente_id)
+    por_sessao: dict[int, list] = {}
+    for a in lista_anexos:
+        if a.sessao_id:
+            por_sessao.setdefault(a.sessao_id, []).append(a)
     return tela(
         request,
         "paciente.html",
@@ -319,8 +327,42 @@ def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = ""):
         paciente=paciente,
         idade=servicos.idade(paciente.nascimento, date.today()),
         sessoes=servicos.sessoes_do_paciente(s, paciente_id),
+        anexos=lista_anexos,
+        anexos_por_sessao=por_sessao,
         aviso=aviso,
+        erro_anexo=anexos.ERROS.get(erro_anexo, ""),
     )
+
+
+@app.post("/pacientes/{paciente_id}/anexos")
+def enviar_anexo(
+    s: Banco,
+    paciente_id: int,
+    arquivo: Annotated[UploadFile | None, File()] = None,
+    sessao_id: Annotated[str, Form()] = "",
+):
+    paciente = s.get(Paciente, paciente_id)
+    if paciente is None:
+        raise HTTPException(404, "Paciente não encontrado")
+    dados = arquivo.file.read(anexos.LIMITE_BYTES + 1) if arquivo else b""
+    resultado = anexos.anexar(s, paciente, dados, arquivo.filename if arquivo else None,
+                              int(sessao_id) if sessao_id.isdigit() else None)
+    if isinstance(resultado, str):
+        return RedirectResponse(f"/pacientes/{paciente_id}?erro_anexo={resultado}#anexos", status_code=303)
+    return RedirectResponse(f"/pacientes/{paciente_id}?aviso=anexo#anexos", status_code=303)
+
+
+@app.get("/anexos/{anexo_id}")
+def abrir_anexo(s: Banco, anexo_id: int):
+    encontrado = anexos.conteudo(s, anexo_id)
+    if encontrado is None:
+        raise HTTPException(404, "Anexo não encontrado")
+    anexo, dados = encontrado
+    return Response(dados, media_type=anexo.tipo, headers={
+        "Content-Disposition": f"inline; filename*=UTF-8''{quote(anexo.nome)}",
+        "Cache-Control": "no-store",  # o navegador não guarda cópia do documento do paciente
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @app.get("/sessoes/nova", response_class=HTMLResponse)

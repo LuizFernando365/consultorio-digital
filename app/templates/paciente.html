@@ -7,8 +7,9 @@
 {% block conteudo %}
 {% if aviso %}
 <p class="aviso" role="status">{{ icone("check", 18) }}
-  {% if aviso == "sessao" %}Sessão salva.{% else %}Paciente cadastrado.{% endif %}</p>
+  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "anexo" %}Anexo salvo.{% else %}Paciente cadastrado.{% endif %}</p>
 {% endif %}
+{% if erro_anexo %}<p class="aviso aviso-erro" role="alert">{{ erro_anexo }}</p>{% endif %}
 <div class="grade grade-ficha">
   <section class="cartao perfil">
     <span class="avatar avatar-grande">{{ paciente.nome | iniciais }}</span>
@@ -53,6 +54,13 @@
             <span class="suave">registrada em {{ s.data_registro | datahora }}</span>
           </p>
           <p class="observacao">{{ s.observacao }}</p>
+          {% if anexos_por_sessao.get(s.id) %}
+          <p class="anexos-da-sessao">
+            {% for a in anexos_por_sessao[s.id] %}
+            <a class="chip-anexo" href="/anexos/{{ a.id }}" target="_blank" rel="noopener">{{ icone("clipe", 14) }} {{ a.nome }}</a>
+            {% endfor %}
+          </p>
+          {% endif %}
         </div>
       </li>
       {% endfor %}
@@ -60,6 +68,46 @@
     {% else %}
     <div class="vazio">{{ icone("nova_sessao", 36) }}<p>Nenhuma sessão registrada ainda.</p></div>
     {% endif %}
+  </section>
+
+  <section class="cartao anexos-cartao" id="anexos">
+    <header class="cartao-topo">
+      <div>
+        <h2>Anexos</h2>
+        <p class="rotulo">PDF, JPG ou PNG · até 15 MB</p>
+      </div>
+      <span class="pilula pilula-petroleo">{{ anexos | length }}</span>
+    </header>
+    {% if anexos %}
+    <ul class="lista-anexos rolagem">
+      {% for a in anexos %}
+      <li>
+        <a href="/anexos/{{ a.id }}" target="_blank" rel="noopener">
+          <span class="tipo-anexo">{{ ROTULO_TIPO[a.tipo] }}</span>
+          <span><strong>{{ a.nome }}</strong>
+            <small>{% if a.sessao_id %}Sessão de {{ (sessoes | selectattr("id", "equalto", a.sessao_id) | first).data_sessao | data_br }}{% else %}Do paciente{% endif %} · {{ a.tamanho | tamanho }}</small></span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="vazio vazio-compacto">{{ icone("clipe", 30) }}<p>Laudos, encaminhamentos e fichas digitalizadas ficam aqui.</p></div>
+    {% endif %}
+
+    <form class="enviar-anexo" method="post" action="/pacientes/{{ paciente.id }}/anexos" enctype="multipart/form-data">
+      <label class="escolher-arquivo">
+        <input type="file" name="arquivo" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required
+               onchange="this.nextElementSibling.textContent = this.files[0] ? this.files[0].name : 'Escolher arquivo…'">
+        <span>Escolher arquivo…</span>
+      </label>
+      <label>Ligar a
+        <select name="sessao_id">
+          <option value="">Paciente (geral)</option>
+          {% for s in sessoes %}<option value="{{ s.id }}">Sessão de {{ s.data_sessao | data_br }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="submit" class="botao-primario">{{ icone("clipe", 18) }} Anexar</button>
+    </form>
   </section>
 </div>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Tabelas do banco. Fase 1: Usuaria, RegistroAcesso, Paciente e Sessao."""
+"""Tabelas do banco. Fase 1: Usuaria, RegistroAcesso, Paciente, Sessao e Anexo."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -74,3 +74,22 @@ class Sessao(SQLModel, table=True):
     observacao: str
     # Texto nunca é sobrescrito: uma correção é uma nova Sessao apontando para a original.
     corrige_sessao_id: int | None = Field(default=None, foreign_key="sessao.id")
+
+
+class Anexo(SQLModel, table=True):
+    """PDF, JPG ou PNG do paciente, ligado ou não a uma sessão (ADR 0007)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    paciente_id: int = Field(foreign_key="paciente.id", index=True)
+    sessao_id: int | None = Field(default=None, foreign_key="sessao.id", index=True)  # vazio = do paciente
+    nome: str  # nome original do arquivo, só para exibir
+    tipo: str  # application/pdf, image/jpeg ou image/png (conferido pelo conteúdo)
+    tamanho: int  # bytes
+    criado_em: datetime = Field(default_factory=agora)
+
+
+class AnexoConteudo(SQLModel, table=True):
+    """O arquivo em si, dentro do banco criptografado. Tabela separada para listar sem carregar os bytes."""
+
+    anexo_id: int = Field(foreign_key="anexo.id", primary_key=True)
+    dados: bytes
