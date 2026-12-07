@@ -5,6 +5,8 @@ pede o login na conta Google dela. Leva uns 15 minutos.
 
 Decisões e motivos: [ADR 0008](decisoes/0008-backup-rclone-crypt.md).
 
+**Faz parte da instalação obrigatória:** marque os itens em [instalacao.md](instalacao.md), incluindo o teste do kit de emergência.
+
 ---
 
 ## 1. Instalar o rclone

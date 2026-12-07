@@ -40,6 +40,8 @@ Fora do v1: resumo do perfil com LLM local (Ollama), busca por tema, agenda.
 
 Backup diário automático no Google Drive da usuária com rclone (camada `crypt`), criptografado antes de sair do computador. Tarefa agendada do Windows. Aviso na tela se o último backup tiver mais de 2 dias.
 
+**Na instalação no notebook dela é obrigatório:** conectar o Google Drive e deixar o kit de emergência funcionando (os três segredos anotados em papel **e testados**: abrir o backup usando só o papel). A instalação não está concluída sem isso. Checklist: `docs/instalacao.md`.
+
 ## Forma de trabalhar
 
 - Usuário é iniciante e quer aprender: explicar em português, de forma curta, o que cada passo faz e por quê.
