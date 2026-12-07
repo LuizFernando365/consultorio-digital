@@ -109,6 +109,7 @@ p { margin: 0; }
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px;
   background: var(--branco); border-radius: 999px; padding: 14px 0;
   align-self: stretch; position: sticky; top: 24px; max-height: calc(100vh - 48px);
+  z-index: 10; /* acima dos cartões, para o nome do item (::after) não ficar por baixo deles */
 }
 .menu-item {
   position: relative; display: grid; place-items: center;
