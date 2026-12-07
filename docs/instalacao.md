@@ -3,10 +3,44 @@
 A instalação **só está concluída** quando todos os itens estiverem marcados.
 Os itens ⚠️ são obrigatórios: sem eles, um defeito ou roubo do notebook perde todos os prontuários.
 
+## ⚠️ Segurança do notebook (antes de qualquer dado real)
+Prontuário é dado sensível de saúde (LGPD). Se o notebook for roubado ou usado por outra pessoa,
+estes itens impedem que alguém leia os arquivos. Faça tudo **antes** de cadastrar o primeiro paciente real.
+
+- [ ] ⚠️ **Windows recebendo atualizações de segurança.** Aperte `Windows + R`, digite `winver` e Enter.
+  - Windows 11: basta deixar o Windows Update ligado.
+  - Windows 10: precisa ser a versão **22H2** e estar **inscrito no ESU**, o suporte estendido gratuito.
+    Para inscrever: Configurações → Atualização e segurança → Windows Update → "Inscrever-se agora".
+    O ESU cobre até **12/10/2027**. Antes dessa data, é preciso passar para o Windows 11 (o app
+    "Verificação de Integridade do PC" diz se o notebook aceita) ou trocar de computador.
+- [ ] ⚠️ **Disco criptografado.** Sem isso, quem tirar o disco do notebook lê tudo o que está nele.
+  - Windows **Home**: Configurações → Privacidade e segurança (no Windows 10: Atualização e segurança)
+    → **Criptografia do dispositivo** → Ativar.
+  - Windows **Pro**: Painel de Controle → **Criptografia de Unidade de Disco BitLocker** → Ativar.
+  - Se nenhuma das duas aparecer, o notebook não tem o chip necessário. A alternativa é o VeraCrypt,
+    que é mais trabalhoso: decidir junto antes de seguir.
+  - Para conferir, abra o PowerShell **como administrador** e rode `manage-bde -status C:`. O esperado
+    é "Proteção Ativada" (ou "Protection On").
+- [ ] ⚠️ **Chave de recuperação do disco guardada.** Se o notebook der defeito, sem essa chave o disco
+  não abre. Ela fica salva na conta Microsoft dela (https://account.microsoft.com/devices/recoverykey).
+  Anote também em papel e guarde **junto do kit de emergência** (seção abaixo).
+- [ ] ⚠️ **Usuário do Windows só dela, com senha ou PIN.** Ninguém mais usa esse usuário. Se outra
+  pessoa da casa usa o notebook, crie uma conta separada para ela, **sem** permissão de administrador.
+- [ ] ⚠️ **Tela bloqueia sozinha.** Configurações → Contas → Opções de entrada → exigir entrada ao voltar
+  da suspensão. Em Sistema → Energia, deixe a tela desligar em até 10 minutos.
+- [ ] **Segurança do Windows** (antivírus) ligada e sem alertas.
+- [ ] **A pasta do sistema fica fora do OneDrive e do Google Drive.** As pastas Documentos e Área de
+  Trabalho costumam estar sincronizadas com o OneDrive. O banco aberto numa pasta sincronizada pode
+  corromper, e a cópia segura já é feita pelo backup (seção abaixo). Instale, por exemplo, em
+  `C:\ConsultorioDigital`.
+
 ## Sistema
 - [ ] Microsoft Visual C++ Redistributable instalado (motor do ditado, ADR 0006)
 - [ ] Sistema instalado e `.env` criado com uma `CONSULTORIO_CHAVE_DB` nova e forte (nunca a do desenvolvimento)
 - [ ] Modelo do ditado em `modelos/whisper-small` e botão "Ditar" testado com o microfone dela
+- [ ] Ollama e o modelo `gemma3:4b` instalados (passo a passo em [preparo.md](preparo.md)), e a área
+      "Preparação da sessão" mostra o botão **Preparar agora**. São cerca de 5,4 GB de download:
+      leve o instalador do Ollama num pendrive se a internet dela for lenta.
 - [ ] Primeiro acesso feito **pela terapeuta**: ela mesma cria a senha
 
 ## ⚠️ Backup no Google Drive (passo a passo em [backup.md](backup.md))
@@ -20,6 +54,7 @@ Não basta anotar: é preciso **provar que o que está no papel abre o backup**,
 
 - [ ] ⚠️ Os três segredos estão anotados em papel e guardados fora do notebook:
       chave do banco (`CONSULTORIO_CHAVE_DB`), senha do crypt e salt do crypt.
+      Junto deles, a chave de recuperação do disco (seção "Segurança do notebook").
 - [ ] ⚠️ **Teste do papel:** criar um remoto de teste digitando as senhas **lidas do papel**:
   ```powershell
   rclone config create teste-kit crypt remote=gdrive:ConsultorioBackup password=<SENHA DO PAPEL> password2=<SALT DO PAPEL> --obscure
