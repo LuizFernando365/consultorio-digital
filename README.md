@@ -76,3 +76,7 @@ A tela mostra "Backup atrasado" se o último backup tiver mais de 2 dias.
 
 Checklist completo, com a segurança do notebook e o kit de emergência:
 [docs/instalacao.md](docs/instalacao.md). A instalação só está concluída com todos os itens marcados.
+
+## Licença
+
+Todos os direitos reservados. O código está público só para consulta (veja [LICENSE](LICENSE)).
