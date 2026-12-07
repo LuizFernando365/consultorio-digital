@@ -18,6 +18,7 @@
       <h1>{% block titulo %}{% endblock %}</h1>
       <p>{% block subtitulo %}{% endblock %}</p>
     </div>
+    <div hx-get="/backup/aviso" hx-trigger="load" hx-swap="outerHTML"></div>
     <form class="busca" action="/pacientes" method="get" aria-label="Buscar paciente">
       <input type="hidden" name="status" value="todos">
       <input type="search" name="busca" placeholder="Buscar paciente pelo nome…" aria-label="Buscar paciente"

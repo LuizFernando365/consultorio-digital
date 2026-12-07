@@ -84,7 +84,8 @@ p { margin: 0; }
 
 .cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .cabecalho h1 { font-size: 1.75rem; }
-.cabecalho p { color: var(--texto-suave); margin-top: 2px; }
+.cabecalho > div:first-child { min-width: 0; }
+.cabecalho p { color: var(--texto-suave); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .busca {
   display: flex; align-items: center; gap: 6px;
@@ -407,6 +408,7 @@ p { margin: 0; }
 /* ---------- Gráfico de sessões por semana ----------
    Uma série = uma cor. Colunas finas (até 24px), topo arredondado 4px, base reta.
    Número só na semana atual e na maior; o resto aparece ao passar o mouse. */
+.atencao { flex-shrink: 0; } /* lista curta e fixa: não encolhe; o gráfico é que se ajusta */
 .grafico { flex: 1; min-height: 190px; }
 .grafico .cartao-topo .legenda { align-self: center; }
 .marcador.parcial { background: var(--petroleo-claro); border: 1.5px dashed var(--petroleo-medio); border-radius: 3px; }
@@ -556,3 +558,10 @@ p { margin: 0; }
   background: var(--dourado-claro); color: var(--dourado-escuro); font-size: 0.8rem; font-weight: 500;
 }
 .chip-anexo:hover { background: var(--dourado); color: var(--branco); }
+
+/* ---------- Aviso de backup ---------- */
+.aviso-backup {
+  margin: 0 0 0 auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; cursor: help;
+  background: var(--dourado-claro); color: var(--dourado-escuro); font-weight: 600; font-size: 0.88rem;
+  padding: 10px 16px; border-radius: 999px; white-space: nowrap;
+}

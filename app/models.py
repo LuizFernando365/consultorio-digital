@@ -40,6 +40,17 @@ class RegistroAcesso(SQLModel, table=True):
     detalhe: str | None = None
 
 
+class RegistroBackup(SQLModel, table=True):
+    """Cada execução do backup (Fase 2, ADR 0008). O aviso na tela olha o último com ok=True."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    quando: datetime = Field(default_factory=agora, index=True)  # gravado em UTC
+    ok: bool
+    arquivo: str  # nome da cópia, ex.: consultorio-2026-12-07_123000.db
+    tamanho: int | None = None  # bytes
+    detalhe: str | None = None  # motivo da falha (nunca dado de paciente)
+
+
 class Usuaria(SQLModel, table=True):
     """Quem usa o sistema (uma só pessoa). Criada no primeiro acesso."""
 

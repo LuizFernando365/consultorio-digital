@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import acesso, anexos, config, ditado, servicos
+from app import acesso, anexos, backup, config, ditado, servicos
 from app.db import obter_sessao
 from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
 
@@ -459,3 +459,11 @@ async def transcrever_ditado(request: Request):
     finally:
         audio.clear()
     return {"texto": texto}
+
+
+# ---------- backup (Fase 2, ADR 0008) ----------
+
+@app.get("/backup/aviso", response_class=HTMLResponse)
+def aviso_de_backup(request: Request, s: Banco):
+    """Faixa de aviso carregada em todas as telas. Vazia se o último backup tem até 2 dias."""
+    return tela(request, "parciais/aviso_backup.html", aviso=backup.aviso(s))

@@ -1,0 +1,6 @@
+{% from "icones.html" import icone %}
+{%- if aviso -%}
+<p class="aviso-backup" role="alert" title="{{ aviso.completo }}">
+  {{ icone("nuvem", 17) }} <span>{{ aviso.curto }}</span><span class="so-leitor">. {{ aviso.completo }}</span>
+</p>
+{%- endif -%}

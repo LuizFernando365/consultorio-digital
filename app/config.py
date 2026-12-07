@@ -49,6 +49,31 @@ def caminho_modelo_ditado() -> Path:
     return Path(os.environ.get("CONSULTORIO_MODELO_DITADO", RAIZ / "modelos" / "whisper-small"))
 
 
+def pasta_backups() -> Path:
+    """Cópias locais (fora do git). As últimas ficam aqui mesmo se a internet falhar."""
+    return Path(os.environ.get("CONSULTORIO_PASTA_BACKUPS", RAIZ / "backups"))
+
+
+def remoto_backup() -> str:
+    """Destino do rclone (camada crypt sobre o Google Drive). Vazio = só cópia local."""
+    return os.environ.get("CONSULTORIO_BACKUP_REMOTO", "consultorio-crypt:").strip()
+
+
+def programa_rclone() -> str:
+    """Caminho do rclone: variável, PATH ou o atalho que o winget cria."""
+    if os.environ.get("CONSULTORIO_RCLONE"):
+        return os.environ["CONSULTORIO_RCLONE"]
+    import shutil
+
+    no_path = shutil.which("rclone")
+    if no_path:
+        return no_path
+    winget = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet"
+    candidatos = [winget / "Links" / "rclone.exe", *sorted((winget / "Packages").glob("Rclone.Rclone_*/*/rclone.exe"))]
+    existentes = [c for c in candidatos if c.exists()]
+    return str(existentes[-1]) if existentes else "rclone"  # o último é a versão mais nova
+
+
 def minutos_inatividade() -> int:
     """Depois de quantos minutos sem uso o sistema pede a senha de novo."""
     try:
