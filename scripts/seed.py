@@ -21,7 +21,7 @@ def _registro(dia: date, hora: int) -> datetime:
     return datetime.combine(dia, time(hora)).astimezone()
 
 
-def popular(sessao_db: Session, n_pacientes: int = 36, semente: int = 42) -> None:
+def popular(sessao_db: Session, n_pacientes: int = 50, semente: int = 42) -> None:
     """Cria n_pacientes fictícios com histórico parecido com o real:
     fichas antigas migradas do papel e, para a maioria dos ativos, sessões semanais recentes."""
     fake = Faker("pt_BR")
