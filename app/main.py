@@ -1,5 +1,6 @@
 """Servidor web. Rodar com: .venv\\Scripts\\uvicorn app.main:app --reload"""
 
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -12,12 +13,22 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import acesso, anexos, backup, config, ditado, servicos
-from app.db import obter_sessao
+from app import acesso, anexos, backup, config, ditado, migracao, servicos
+from app.db import engine_padrao, obter_sessao
 from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
 
 PASTA = Path(__file__).parent
-app = FastAPI(title="Consultório Digital")
+
+
+@asynccontextmanager
+async def ao_abrir(app_: FastAPI):
+    """Antes de atender a primeira tela: cria ou atualiza o banco (ADR 0009)."""
+    app_.state.preparar_banco()
+    yield
+
+
+app = FastAPI(title="Consultório Digital", lifespan=ao_abrir)
+app.state.preparar_banco = lambda: migracao.atualizar_banco(engine_padrao(), config.pasta_backups())
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
 app.state.sessoes = acesso.Sessoes(config.minutos_inatividade())
 app.state.transcritor = ditado.TranscritorWhisper(config.caminho_modelo_ditado())

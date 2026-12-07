@@ -1,11 +1,9 @@
 """Preparação compartilhada dos testes: um banco temporário e criptografado."""
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlmodel import Session
 
-from app import acesso, config
+from app import acesso, migracao
 from app.db import criar_engine
 from app.models import Usuaria
 
@@ -22,10 +20,7 @@ def caminho_db(tmp_path):
 def engine(caminho_db):
     """Cria um banco novo em pasta temporária e aplica as migrações do Alembic."""
     eng = criar_engine(caminho_db, CHAVE_TESTE)
-    cfg = Config(str(config.RAIZ / "alembic.ini"))
-    with eng.begin() as conexao:
-        cfg.attributes["connection"] = conexao
-        command.upgrade(cfg, "head")
+    migracao.atualizar_banco(eng, pasta_copias=None)
     yield eng
     eng.dispose()
 
@@ -71,8 +66,11 @@ def cliente_anonimo(engine):
     app.dependency_overrides[obter_sessao] = sessao_de_teste
     app.state.sessoes = acesso.Sessoes(15)  # cada teste começa sem ninguém logado
     app.state.transcritor = TranscritorFalso()  # nunca carrega o Whisper de verdade nos testes
+    preparar_original = app.state.preparar_banco
+    app.state.preparar_banco = lambda: None  # o banco temporário já foi preparado acima
     with TestClient(app) as c:
         yield c
+    app.state.preparar_banco = preparar_original
     app.dependency_overrides.clear()
 
 

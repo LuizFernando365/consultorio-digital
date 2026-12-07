@@ -8,12 +8,10 @@ import random
 import sys
 from datetime import date, datetime, time, timedelta
 
-from alembic import command
-from alembic.config import Config
 from faker import Faker
 from sqlmodel import Session, func, select
 
-from app import config
+from app import config, migracao
 from app.db import criar_engine
 from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente
 from app.servicos import idade
@@ -85,8 +83,8 @@ def main() -> None:
     if config.ambiente() != "desenvolvimento":
         sys.exit("Seed bloqueado: defina CONSULTORIO_AMBIENTE=desenvolvimento no .env.")
 
-    command.upgrade(Config(str(config.RAIZ / "alembic.ini")), "head")  # garante as tabelas
     engine = criar_engine()
+    migracao.atualizar_banco(engine, config.pasta_backups())  # garante as tabelas
     with Session(engine) as s:
         if s.exec(select(func.count()).select_from(Paciente)).one() > 0:
             sys.exit("O banco já tem pacientes. Apague dados/consultorio.db para recriar.")
