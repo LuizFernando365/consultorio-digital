@@ -401,6 +401,7 @@ def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = "", 
         idade=servicos.idade(paciente.nascimento, date.today()),
         sessoes=servicos.sessoes_do_paciente(s, paciente_id),
         preparos=preparo.preparos_por_sessao(s, paciente_id),
+        correcoes=servicos.correcoes_por_sessao(s, paciente_id),
         anexos=lista_anexos,
         anexos_por_sessao=por_sessao,
         aviso=aviso,
@@ -550,6 +551,44 @@ def criar_sessao(
     preparo.ligar_a_sessao(s, int(preparo_id) if preparo_id.isdigit() else None, sessao)
     request.app.state.preparador.agendar(paciente.id)
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=sessao", status_code=303)
+
+
+# ---------- correção de sessão (ADR 0012) ----------
+# O texto original nunca muda: a correção é uma nova entrada, com a data em que foi feita,
+# ligada à sessão corrigida. Ela não tem valor nem pagamento, para não contar em dobro.
+
+def _sessao_ou_404(s: Session, sessao_id: int) -> Sessao:
+    sessao = s.get(Sessao, sessao_id)
+    if sessao is None:
+        raise HTTPException(404, "Sessão não encontrada")
+    return sessao
+
+
+def _tela_corrigir(request: Request, s: Session, sessao: Sessao, texto: str, erro: str, status_code: int = 200):
+    return tela(request, "corrigir_sessao.html", status_code, pagina="pacientes", sessao=sessao,
+                paciente=s.get(Paciente, sessao.paciente_id), texto=texto, erro=erro)
+
+
+@app.get("/sessoes/{sessao_id}/corrigir", response_class=HTMLResponse)
+def tela_corrigir_sessao(request: Request, s: Banco, sessao_id: int):
+    sessao = _sessao_ou_404(s, sessao_id)
+    if sessao.corrige_sessao_id:  # corrigir uma correção: vale corrigir a original
+        return RedirectResponse(f"/sessoes/{sessao.corrige_sessao_id}/corrigir", status_code=303)
+    return _tela_corrigir(request, s, sessao, "", "")
+
+
+@app.post("/sessoes/{sessao_id}/corrigir", response_class=HTMLResponse)
+def corrigir_sessao(request: Request, s: Banco, sessao_id: int, observacao: Annotated[str, Form()] = ""):
+    sessao = _sessao_ou_404(s, sessao_id)
+    if sessao.corrige_sessao_id:
+        return RedirectResponse(f"/sessoes/{sessao.corrige_sessao_id}/corrigir", status_code=303)
+    if not observacao.strip():
+        return _tela_corrigir(request, s, sessao, observacao, "Escreva a correção.", 422)
+    s.add(Sessao(paciente_id=sessao.paciente_id, data_sessao=sessao.data_sessao, origem=sessao.origem,
+                 observacao=observacao.strip(), corrige_sessao_id=sessao.id))
+    s.commit()
+    request.app.state.preparador.agendar(sessao.paciente_id)
+    return RedirectResponse(f"/pacientes/{sessao.paciente_id}?aviso=correcao#sessao-{sessao.id}", status_code=303)
 
 
 # ---------- preparação da sessão (ADR 0011) ----------

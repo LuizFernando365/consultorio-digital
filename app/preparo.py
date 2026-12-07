@@ -125,7 +125,11 @@ def montar_mensagens(paciente: Paciente, sessoes: list[Sessao], resumo_anterior:
         partes.append(f"Resumo anterior do acompanhamento:\n{resumo_anterior.strip()}")
     partes.append("Anotações das sessões mais recentes:")
     for sessao in sorted(sessoes, key=lambda x: (x.data_sessao, x.id or 0)):
-        partes.append(f"[Sessão de {sessao.data_sessao:%d/%m/%Y}]\n{_cortar(sessao.observacao)}")
+        if sessao.corrige_sessao_id:
+            cabeca = f"[Correção feita em {sessao.data_registro:%d/%m/%Y} à sessão de {sessao.data_sessao:%d/%m/%Y}]"
+        else:
+            cabeca = f"[Sessão de {sessao.data_sessao:%d/%m/%Y}]"
+        partes.append(f"{cabeca}\n{_cortar(sessao.observacao)}")
     partes.append("Escreva o resumo atualizado, os pontos para retomar e as sugestões para a próxima sessão.")
     return [{"role": "system", "content": INSTRUCOES}, {"role": "user", "content": "\n\n".join(partes)}]
 

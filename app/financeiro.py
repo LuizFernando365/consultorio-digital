@@ -75,7 +75,7 @@ def desfazer_pagamento(s: Session, sessao: Sessao) -> None:
 
 def _sessoes_do_mes(mes: date):
     inicio = primeiro_dia_mes(mes)
-    return (Sessao.data_sessao >= inicio, Sessao.data_sessao < mes_seguinte(inicio))
+    return (Sessao.data_sessao >= inicio, Sessao.data_sessao < mes_seguinte(inicio), Sessao.corrige_sessao_id.is_(None))
 
 
 @dataclass

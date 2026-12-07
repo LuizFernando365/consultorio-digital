@@ -711,3 +711,15 @@ button.botao-contorno:hover { background: var(--petroleo-claro); }
 .form-sessao .preparo-texto { max-height: 130px; }
 .form-sessao .observacao-campo textarea { min-height: 140px; }
 .origem-e-anexos .segmentado { margin-bottom: 10px; }
+
+/* ---------- Correção de sessão (ADR 0012) ---------- */
+.original-sessao { margin: 6px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--petroleo-claro); }
+.formulario .form-correcao { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.form-correcao textarea { min-height: 170px; line-height: 1.6; resize: vertical; margin-bottom: 4px; }
+.form-correcao .suave { margin: 0; font-size: 0.88rem; }
+.acoes-correcao { display: flex; justify-content: flex-end; gap: 10px; }
+.acoes-correcao > * { width: auto; margin: 0; padding-inline: 22px; }
+.correcao { margin: 6px 0 4px; padding-left: 12px; border-left: 3px solid var(--dourado); }
+.correcao .observacao { margin-bottom: 4px; }
+.corrigir-sessao { margin: 2px 0 0; font-size: 0.85rem; }
+.corrigir-sessao a { color: var(--texto-suave); }

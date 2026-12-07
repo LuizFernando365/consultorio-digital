@@ -8,7 +8,7 @@
 {% block conteudo %}
 {% if aviso %}
 <p class="aviso" role="status">{{ icone("check", 18) }}
-  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "anexo" %}Anexo salvo.{% elif aviso == "anexo_removido" %}Anexo apagado.{% elif aviso == "paciente_editado" %}Cadastro atualizado.{% else %}Paciente cadastrado.{% endif %}</p>
+  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "correcao" %}Correção salva. O texto original não foi alterado.{% elif aviso == "anexo" %}Anexo salvo.{% elif aviso == "anexo_removido" %}Anexo apagado.{% elif aviso == "paciente_editado" %}Cadastro atualizado.{% else %}Paciente cadastrado.{% endif %}</p>
 {% endif %}
 {% if erro_anexo %}<p class="aviso aviso-erro" role="alert">{{ erro_anexo }}</p>{% endif %}
 <div class="grade grade-ficha">
@@ -58,6 +58,14 @@
             <span class="suave">registrada em {{ s.data_registro | datahora }}</span>
           </p>
           <p class="observacao">{{ s.observacao }}</p>
+          {% for c in correcoes.get(s.id, []) %}
+          <div class="correcao">
+            <p class="meta"><span class="pilula pilula-dourado">Correção</span>
+              <span class="suave">feita em {{ c.data_registro | datahora }}</span></p>
+            <p class="observacao">{{ c.observacao }}</p>
+          </div>
+          {% endfor %}
+          <p class="corrigir-sessao"><a href="/sessoes/{{ s.id }}/corrigir">Fazer correção</a></p>
           {% if preparos.get(s.id) %}
           <details class="preparo-usado">
             <summary>{{ icone("brilho", 15) }} Preparação usada nesta sessão</summary>

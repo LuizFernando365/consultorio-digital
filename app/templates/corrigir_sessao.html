@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}Corrigir sessão{% endblock %}
+{% block titulo %}Corrigir sessão{% endblock %}
+{% block subtitulo %}{{ paciente.nome }} · sessão de {{ sessao.data_sessao | data_br }}{% endblock %}
+
+{% block conteudo %}
+<div class="grade grade-formulario">
+  <section class="cartao formulario">
+    <p class="rotulo">Texto original (continua salvo como está)</p>
+    <p class="observacao original-sessao">{{ sessao.observacao }}</p>
+
+    <form method="post" action="/sessoes/{{ sessao.id }}/corrigir" class="form-correcao" novalidate>
+      <label>Correção
+        <textarea name="observacao" rows="6" placeholder="O que estava errado e o que é o certo…"
+                  {%- if erro %} aria-invalid="true" aria-describedby="erro-correcao"{% endif %}>{{ texto }}</textarea>
+        {% if erro %}<small class="erro" id="erro-correcao">{{ erro }}</small>{% endif %}
+      </label>
+      <p class="suave">A correção vira uma nova entrada, com a data de hoje, ligada a esta sessão.
+        Ela não soma sessão nem valor: a sessão original continua contando uma vez.</p>
+      <div class="acoes-correcao">
+        <a class="botao-contorno" href="/pacientes/{{ paciente.id }}">Cancelar</a>
+        <button type="submit" class="botao-primario">{{ icone("check", 18) }} Salvar correção</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

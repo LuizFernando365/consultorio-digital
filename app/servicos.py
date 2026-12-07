@@ -5,6 +5,7 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from sqlalchemy import and_
 from sqlmodel import Session, col, func, select
 
 from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente
@@ -63,7 +64,7 @@ def _intervalo(inicio: date) -> tuple[date, date]:
 
 def _contar_sessoes(s: Session, de: date, ate: date) -> tuple[int, int]:
     """(pacientes distintos atendidos, total de sessões) com data em [de, ate)."""
-    filtro = (Sessao.data_sessao >= de, Sessao.data_sessao < ate)
+    filtro = (Sessao.data_sessao >= de, Sessao.data_sessao < ate, SO_ORIGINAIS)
     distintos = s.exec(select(func.count(func.distinct(Sessao.paciente_id))).where(*filtro)).one()
     total = s.exec(select(func.count()).select_from(Sessao).where(*filtro)).one()
     return distintos, total
@@ -95,7 +96,7 @@ def sessoes_por_semana(s: Session, hoje: date, semanas: int = 8) -> list[Semana]
     inicio_atual = hoje - timedelta(days=(hoje.weekday() + 1) % 7)
     primeira = inicio_atual - timedelta(weeks=semanas - 1)
     datas = s.exec(
-        select(Sessao.data_sessao).where(Sessao.data_sessao >= primeira, Sessao.data_sessao <= hoje)
+        select(Sessao.data_sessao).where(Sessao.data_sessao >= primeira, Sessao.data_sessao <= hoje, SO_ORIGINAIS)
     ).all()
     contagem = [0] * semanas
     for d in datas:
@@ -108,7 +109,7 @@ def sessoes_por_semana(s: Session, hoje: date, semanas: int = 8) -> list[Semana]
 def dias_com_sessao(s: Session, ano: int, mes: int) -> set[date]:
     de, ate = _intervalo(date(ano, mes, 1))
     datas = s.exec(
-        select(Sessao.data_sessao).where(Sessao.data_sessao >= de, Sessao.data_sessao < ate).distinct()
+        select(Sessao.data_sessao).where(Sessao.data_sessao >= de, Sessao.data_sessao < ate, SO_ORIGINAIS).distinct()
     ).all()
     return set(datas)
 
@@ -118,7 +119,7 @@ def sessoes_do_dia(s: Session, dia: date) -> list[tuple[Sessao, Paciente]]:
         s.exec(
             select(Sessao, Paciente)
             .join(Paciente)
-            .where(Sessao.data_sessao == dia)
+            .where(Sessao.data_sessao == dia, SO_ORIGINAIS)
             .order_by(Sessao.data_registro)
         ).all()
     )
@@ -180,7 +181,7 @@ class LinhaPaciente:
 def listar_pacientes(s: Session, busca: str = "", status: StatusPaciente | None = None) -> list[LinhaPaciente]:
     consulta = (
         select(Paciente, func.max(Sessao.data_sessao), func.count(col(Sessao.id)))
-        .outerjoin(Sessao)
+        .outerjoin(Sessao, _sessoes_do_paciente_na_lista)
         .group_by(Paciente.id)
         .order_by(Paciente.nome)
     )
@@ -197,7 +198,7 @@ def pacientes_recentes(s: Session, limite: int = 6) -> list[LinhaPaciente]:
     """Últimos cadastrados, com a contagem de sessões (útil ao migrar fichas do papel)."""
     consulta = (
         select(Paciente, func.max(Sessao.data_sessao), func.count(col(Sessao.id)))
-        .outerjoin(Sessao)
+        .outerjoin(Sessao, _sessoes_do_paciente_na_lista)
         .group_by(Paciente.id)
         .order_by(col(Paciente.criado_em).desc(), col(Paciente.id).desc())
         .limit(limite)
@@ -205,11 +206,29 @@ def pacientes_recentes(s: Session, limite: int = 6) -> list[LinhaPaciente]:
     return [LinhaPaciente(p, u, n) for p, u, n in s.exec(consulta).all()]
 
 
+# Correção (ADR 0012) é uma sessão com corrige_sessao_id preenchido. Ela NÃO conta como sessão:
+# aparece junto da original. Por isso todas as contagens e listas usam SO_ORIGINAIS.
+SO_ORIGINAIS = Sessao.corrige_sessao_id.is_(None)
+_sessoes_do_paciente_na_lista = and_(Sessao.paciente_id == Paciente.id, SO_ORIGINAIS)
+
+
+def correcoes_por_sessao(s: Session, paciente_id: int) -> dict[int, list[Sessao]]:
+    """Correções do paciente, agrupadas pelo id da sessão que corrigem."""
+    lista = s.exec(
+        select(Sessao).where(Sessao.paciente_id == paciente_id, Sessao.corrige_sessao_id.is_not(None))
+        .order_by(col(Sessao.data_registro), col(Sessao.id))
+    ).all()
+    grupos: dict[int, list[Sessao]] = {}
+    for correcao in lista:
+        grupos.setdefault(correcao.corrige_sessao_id, []).append(correcao)
+    return grupos
+
+
 def sessoes_do_paciente(s: Session, paciente_id: int, limite: int | None = None) -> list[Sessao]:
     """Sessões do paciente, da mais recente para a mais antiga."""
     consulta = (
         select(Sessao)
-        .where(Sessao.paciente_id == paciente_id)
+        .where(Sessao.paciente_id == paciente_id, SO_ORIGINAIS)
         .order_by(col(Sessao.data_sessao).desc(), col(Sessao.data_registro).desc())
     )
     if limite:
