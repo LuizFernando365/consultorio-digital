@@ -45,6 +45,12 @@
       <form class="menu-sair" method="post" action="/sair">
         <button type="submit" class="menu-item" data-rotulo="Sair" aria-label="Sair">{{ icone("sair", 21) }}</button>
       </form>
+      {% if request.app.state.encerrar %}
+      <form class="menu-sair" method="post" action="/encerrar" onsubmit="return confirm(this.dataset.confirmar)"
+            data-confirmar="Fechar o sistema? Salve o que estiver escrevendo antes. Para abrir de novo, use o atalho na área de trabalho.">
+        <button type="submit" class="menu-item" data-rotulo="Fechar o sistema" aria-label="Fechar o sistema">{{ icone("desligar", 21) }}</button>
+      </form>
+      {% endif %}
     </div>
   </nav>
 

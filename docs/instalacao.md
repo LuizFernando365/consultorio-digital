@@ -49,6 +49,9 @@ ADR 0015). Ela não precisa de Python instalado. Leve a pasta num pendrive.
 - [ ] Dois cliques no atalho abrem o navegador na tela de primeiro acesso. Se a Segurança do Windows
       bloquear o `.exe` (ele não tem assinatura digital), liberar a pasta `C:\ConsultorioDigital`
 - [ ] Clicar no atalho de novo com o sistema aberto só abre outra aba (não dá erro)
+- [ ] Mostrar a ela o botão **Fechar o sistema** (ícone de desligar, no pé do menu). Depois de fechar,
+      o atalho abre de novo
+- [ ] Fechar pelo botão e reabrir pelo atalho: tudo continua lá
 - [ ] Reiniciar o notebook e abrir pelo atalho: tudo continua lá
 - [ ] Botão "Ditar" testado com o microfone dela
 - [ ] Ollama e o modelo `gemma3:4b` instalados (passo a passo em [preparo.md](preparo.md)), e a área

@@ -11,6 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 from sqlmodel import Session, select
 
@@ -31,6 +32,7 @@ async def ao_abrir(app_: FastAPI):
 
 app = FastAPI(title="Consultório Digital", lifespan=ao_abrir)
 app.state.preparar_banco = lambda: migracao.atualizar_banco(engine_padrao(), config.pasta_backups())
+app.state.encerrar = None  # o app.abrir troca por uma função que para o servidor (ADR 0015)
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
 app.state.sessoes = acesso.Sessoes(config.minutos_inatividade())
 app.state.transcritor = ditado.TranscritorWhisper(config.caminho_modelo_ditado())
@@ -207,6 +209,20 @@ def sair(request: Request, s: Banco):
     if request.app.state.sessoes.fechar(request.cookies.get(acesso.COOKIE)):
         acesso.registrar(s, EventoAcesso.SAIDA)
     resposta = RedirectResponse("/entrar", status_code=303)
+    resposta.delete_cookie(acesso.COOKIE, path="/")
+    return resposta
+
+
+@app.post("/encerrar", response_class=HTMLResponse)
+def encerrar(request: Request, s: Banco):
+    """Fecha o sistema sem desligar o computador (ADR 0015). Só existe quando aberto pelo atalho."""
+    desligar = request.app.state.encerrar
+    if desligar is None:
+        raise HTTPException(404)
+    if request.app.state.sessoes.fechar(request.cookies.get(acesso.COOKIE)):
+        acesso.registrar(s, EventoAcesso.SAIDA)
+    # O servidor só para depois de mandar esta página, que não depende de mais nada dele.
+    resposta = telas.TemplateResponse(request, "fechado.html", {}, background=BackgroundTask(desligar))
     resposta.delete_cookie(acesso.COOKIE, path="/")
     return resposta
 

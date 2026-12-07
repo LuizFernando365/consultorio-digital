@@ -95,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # access_log desligado: uma busca põe o nome do paciente no endereço, e ele iria para o log.
     servidor = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=porta, log_config=None, access_log=False))
+    app.state.encerrar = lambda: setattr(servidor, "should_exit", True)  # botão "Fechar o sistema"
     threading.Thread(target=_abrir_quando_pronto, args=(url, 120), daemon=True).start()
     try:
         servidor.run()

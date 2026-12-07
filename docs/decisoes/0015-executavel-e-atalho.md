@@ -32,11 +32,19 @@ agendada do backup, o `alembic.ini` e as migrações.
 - **Erros que ela precisa ver** (porta ocupada por outro programa, sistema que não abriu) aparecem numa
   caixa de mensagem do Windows.
 - O servidor só escuta em `127.0.0.1`: outro computador da rede não consegue abrir.
+- **Fechar sem desligar o computador:** botão "Fechar o sistema" (ícone de desligar) no pé do menu.
+  - Pede confirmação, registra a saída no log de acesso e mostra "O sistema foi fechado".
+  - Depois de mandar essa página, o servidor para. Se havia uma preparação com IA em andamento, ele
+    espera que ela termine (ADR 0011).
+  - A página final tem o estilo embutido, porque o servidor já não entrega mais nada.
+  - O botão só aparece quando o sistema foi aberto pelo atalho (`app.state.encerrar`). No
+    desenvolvimento, com `uvicorn`, ele não existe.
+  - Exige login, e o cookie da sessão é `samesite=strict`: outro site aberto no navegador não
+    consegue fechar o sistema.
 
 ## Consequências
 
-- Para fechar o sistema, por enquanto, basta desligar ou reiniciar o notebook. Atualizar a versão exige
-  que ele esteja fechado: na atualização, reiniciar antes de trocar a pasta.
+- Para atualizar a versão, fechar pelo botão antes de trocar a pasta.
 - O Visual C++ Redistributable continua necessário no notebook dela (ADR 0006).
 - O executável é gerado no Windows 11 de desenvolvimento e precisa ser testado **no notebook dela**
   (Windows 10) antes do piloto.

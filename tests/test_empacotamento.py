@@ -32,6 +32,19 @@ def servidor_falso():
     http.shutdown()
 
 
+@pytest.fixture(autouse=True)
+def _botao_de_fechar_volta_ao_normal():
+    """O abrir.main liga o botão "Fechar o sistema" no app; cada teste começa e termina sem ele.
+
+    (O monkeypatch não serve aqui: ao desfazer, ele apaga o atributo do app.state.)
+    """
+    from app.main import app
+
+    app.state.encerrar = None
+    yield
+    app.state.encerrar = None
+
+
 def _porta_livre() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -159,6 +172,31 @@ def test_servidor_so_escuta_no_proprio_computador_e_sem_log_de_enderecos(monkeyp
     assert configs[0].access_log is False  # a busca põe o nome do paciente no endereço
 
 
+def test_botao_de_fechar_para_o_servidor(monkeypatch):
+    import uvicorn
+
+    from app.main import app
+
+    servidores = []
+
+    class ServidorAnotado:
+        started = True
+        should_exit = False
+
+        def __init__(self, _config):
+            servidores.append(self)
+
+        def run(self):
+            pass
+
+    monkeypatch.setenv("CONSULTORIO_PORTA", str(_porta_livre()))
+    monkeypatch.setattr(uvicorn, "Server", ServidorAnotado)
+    monkeypatch.setattr(abrir, "_abrir_quando_pronto", lambda *a: None)
+    abrir.main([])
+    app.state.encerrar()
+    assert servidores[0].should_exit is True
+
+
 def test_backup_pela_tarefa_agendada(monkeypatch):
     from scripts import backup
 
@@ -245,3 +283,48 @@ def test_menu_pergunta_o_arquivo_e_espera_antes_de_fechar(monkeypatch, capsys):
 
 def test_menu_sem_escolha_so_fecha(capsys):
     assert ferramentas._menu(lambda _: "") == 0
+
+
+# ---------- fechar o sistema sem desligar o computador ----------
+
+@pytest.fixture
+def desligar():
+    """Faz o papel do servidor aberto pelo atalho: anota quando pedem para parar."""
+    from app.main import app
+
+    pedidos = []
+    app.state.encerrar = lambda: pedidos.append("parar")
+    return pedidos
+
+
+def test_sem_atalho_nao_ha_botao_de_fechar(cliente):
+    assert "/encerrar" not in cliente.get("/").text
+    assert cliente.post("/encerrar").status_code == 404
+
+
+def test_aberto_pelo_atalho_o_menu_tem_o_botao(cliente, desligar):
+    html = cliente.get("/").text
+    assert 'action="/encerrar"' in html
+    assert "Fechar o sistema" in html
+    assert desligar == []
+
+
+def test_fechar_o_sistema(cliente, desligar, sessao_db):
+    from sqlmodel import select
+
+    from app.models import EventoAcesso, RegistroAcesso
+
+    resposta = cliente.post("/encerrar")
+    assert resposta.status_code == 200
+    assert "O sistema foi fechado" in resposta.text
+    assert "/static/" not in resposta.text  # o servidor já está parando: a página não pede mais nada
+    assert desligar == ["parar"]
+    eventos = sessao_db.exec(select(RegistroAcesso.evento)).all()
+    assert eventos[-1] == EventoAcesso.SAIDA
+    assert cliente.get("/", follow_redirects=False).headers["location"].startswith("/entrar")
+
+
+def test_sem_login_nao_fecha(cliente_anonimo, desligar):
+    resposta = cliente_anonimo.post("/encerrar", follow_redirects=False)
+    assert resposta.status_code == 303
+    assert desligar == []

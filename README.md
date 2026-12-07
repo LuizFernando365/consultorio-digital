@@ -25,6 +25,7 @@ cria o atalho "Consultório Digital" na área de trabalho.
 Gera `dist\ConsultorioDigital\` (cerca de 300 MB), que funciona sem Python instalado (ADR 0015):
 
 - `Consultorio.exe` abre o sistema sem janela e abre o navegador. Se já estiver aberto, só abre o navegador.
+  Para fechar sem desligar o computador: botão "Fechar o sistema", no pé do menu.
 - `Ferramentas.exe` tem um menu: criar o atalho, fazer, agendar e conferir backup, redefinir a senha
   e baixar o modelo do ditado.
 - `.env`, `dados\`, `modelos\`, `backups\` e `logs\` ficam ao lado dos dois `.exe`.
