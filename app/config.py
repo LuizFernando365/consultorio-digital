@@ -44,6 +44,11 @@ def nome_usuaria() -> str:
     return os.environ.get("CONSULTORIO_NOME_USUARIA", "").strip()
 
 
+def caminho_modelo_ditado() -> Path:
+    """Pasta do modelo Whisper "small" (baixado por scripts/baixar_modelo_ditado.py)."""
+    return Path(os.environ.get("CONSULTORIO_MODELO_DITADO", RAIZ / "modelos" / "whisper-small"))
+
+
 def minutos_inatividade() -> int:
     """Depois de quantos minutos sem uso o sistema pede a senha de novo."""
     try:

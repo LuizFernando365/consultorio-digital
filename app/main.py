@@ -5,12 +5,13 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import acesso, config, servicos
+from app import acesso, config, ditado, servicos
 from app.db import obter_sessao
 from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
 
@@ -18,6 +19,7 @@ PASTA = Path(__file__).parent
 app = FastAPI(title="Consultório Digital")
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
 app.state.sessoes = acesso.Sessoes(config.minutos_inatividade())
+app.state.transcritor = ditado.TranscritorWhisper(config.caminho_modelo_ditado())
 telas = Jinja2Templates(directory=PASTA / "templates")
 
 Banco = Annotated[Session, Depends(obter_sessao)]
@@ -323,6 +325,7 @@ def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = ""):
 
 @app.get("/sessoes/nova", response_class=HTMLResponse)
 def nova_sessao(request: Request, s: Banco, paciente_id: int | None = None, data: str = ""):
+    request.app.state.transcritor.preaquecer_em_segundo_plano()
     dados = {"paciente_id": paciente_id, "data_sessao": data or date.today().isoformat(), "origem": "atendimento"}
     return _tela_sessao(request, s, dados, {})
 
@@ -339,6 +342,7 @@ def _tela_sessao(request: Request, s: Session, dados: dict, erros: dict, status_
         recentes=servicos.sessoes_do_paciente(s, paciente.id, limite=5) if paciente else [],
         dados=dados,
         erros=erros,
+        ditado_disponivel=request.app.state.transcritor.disponivel(),
     )
 
 
@@ -369,3 +373,38 @@ def criar_sessao(
     s.add(Sessao(paciente_id=paciente.id, data_sessao=data_, origem=origem_, observacao=observacao.strip()))
     s.commit()
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=sessao", status_code=303)
+
+
+# ---------- ditado (ADR 0006) ----------
+
+def _erro_ditado(status: int, mensagem: str) -> JSONResponse:
+    return JSONResponse({"erro": mensagem}, status_code=status)
+
+
+@app.post("/ditado")
+async def transcrever_ditado(request: Request):
+    """Recebe o áudio gravado no navegador e devolve o texto.
+
+    O áudio vem no corpo do pedido (não como upload de formulário, que pode ir para um
+    arquivo temporário): fica só na memória e é descartado ao fim desta função.
+    """
+    audio = bytearray()
+    async for pedaco in request.stream():
+        audio += pedaco
+        if len(audio) > ditado.LIMITE_BYTES:
+            return _erro_ditado(413, "Gravação longa demais. Dite em partes menores.")
+    if not audio:
+        return _erro_ditado(400, "Nenhum áudio recebido. Tente gravar de novo.")
+    try:
+        texto = await run_in_threadpool(request.app.state.transcritor, bytes(audio))
+    except ditado.MotorAusente:
+        return _erro_ditado(503, "O ditado não conseguiu iniciar: falta o Microsoft Visual C++ "
+                                 "Redistributable neste computador.")
+    except ditado.ModeloAusente:
+        return _erro_ditado(503, "O ditado ainda não foi instalado neste computador.")
+    except Exception:
+        # Mensagem genérica: nada do áudio vai para a tela nem para o log.
+        return _erro_ditado(422, "Não consegui transcrever este áudio. Tente gravar de novo.")
+    finally:
+        audio.clear()
+    return {"texto": texto}

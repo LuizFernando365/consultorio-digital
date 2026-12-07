@@ -39,10 +39,21 @@
         {% endfor %}
       </fieldset>
 
-      <label class="inteiro observacao-campo">Observação
-        <textarea name="observacao" placeholder="Como foi a sessão…"{{ invalido("observacao") }}>{{ dados.observacao or '' }}</textarea>
+      <div class="inteiro observacao-campo">
+        <div class="observacao-topo">
+          <label for="observacao">Observação</label>
+          <span id="ditado-estado" class="ditado-estado" role="status" aria-live="polite"></span>
+          {% if ditado_disponivel %}
+          <button type="button" class="botao-ditado" data-ditado aria-pressed="false">
+            {{ icone("microfone", 18) }} <span data-ditado-rotulo>Ditar</span>
+          </button>
+          {% else %}
+          <span class="suave ditado-ausente" title="Rode scripts/baixar_modelo_ditado.py">{{ icone("microfone", 16) }} Ditado não instalado</span>
+          {% endif %}
+        </div>
+        <textarea id="observacao" name="observacao" placeholder="Como foi a sessão… (digite ou use o ditado)"{{ invalido("observacao") }}>{{ dados.observacao or '' }}</textarea>
         {{ campo_erro("observacao") }}
-      </label>
+      </div>
 
       <footer class="acoes inteiro">
         <p class="suave">{{ icone("relogio", 16) }} Depois de salvo, o texto não é alterado: correções viram uma nova entrada com data.</p>
@@ -56,3 +67,4 @@
   </section>
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/js/ditado.js" defer></script>{% endblock %}

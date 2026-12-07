@@ -36,6 +36,26 @@ def sessao_db(engine):
         yield s
 
 
+class TranscritorFalso:
+    """Faz o papel do Whisper nos testes: devolve um texto fixo e guarda o áudio recebido."""
+
+    def __init__(self, texto="Texto ditado de teste.", instalado=True, erro=None):
+        self.texto, self.instalado, self.erro = texto, instalado, erro
+        self.recebido: list[bytes] = []
+
+    def disponivel(self):
+        return self.instalado
+
+    def preaquecer_em_segundo_plano(self):
+        pass
+
+    def __call__(self, audio):
+        self.recebido.append(audio)
+        if self.erro:
+            raise self.erro
+        return self.texto
+
+
 @pytest.fixture
 def cliente_anonimo(engine):
     """Navegador de teste sem login. As telas usam o banco temporário, nunca o banco real."""
@@ -50,6 +70,7 @@ def cliente_anonimo(engine):
 
     app.dependency_overrides[obter_sessao] = sessao_de_teste
     app.state.sessoes = acesso.Sessoes(15)  # cada teste começa sem ninguém logado
+    app.state.transcritor = TranscritorFalso()  # nunca carrega o Whisper de verdade nos testes
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

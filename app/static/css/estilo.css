@@ -494,3 +494,22 @@ p { margin: 0; }
   background: var(--dourado-claro); color: var(--dourado-escuro); border-radius: var(--raio-pequeno);
   padding: 12px 14px; font-size: 0.85rem;
 }
+
+/* ---------- Ditado ---------- */
+.observacao-topo { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.observacao-topo label { margin: 0; flex: 1; }
+.ditado-estado { font-size: 0.85rem; color: var(--texto-suave); }
+.ditado-estado.erro { color: var(--erro); margin: 0; font-weight: 500; }
+.ditado-ausente { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.botao-ditado {
+  display: inline-flex; align-items: center; gap: 8px; width: auto; margin: 0;
+  padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+  background: var(--dourado-claro); color: var(--dourado-escuro); border: 0;
+}
+.botao-ditado:hover { background: var(--dourado); color: var(--branco); }
+.botao-ditado[aria-pressed="true"] { background: var(--erro); color: var(--branco); }
+.botao-ditado[aria-pressed="true"] .icone { animation: pulsar 1.2s ease-in-out infinite; }
+.botao-ditado:disabled { opacity: 0.6; cursor: wait; }
+@keyframes pulsar { 50% { opacity: 0.35; } }
+.observacao-campo textarea { margin-top: 0; }
+

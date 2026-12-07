@@ -60,6 +60,7 @@
     ["keydown", "mousemove", "mousedown", "wheel", "touchstart", "input"].forEach(
       (evento) => addEventListener(evento, usou, { passive: true }));
     document.addEventListener("htmx:afterRequest", () => { ultimoAviso = Date.now(); });
+    document.addEventListener("consultorio:uso", usou); // o ditado avisa enquanto grava
     const bloquear = () => location.replace("/entrar?motivo=expirou");
     setInterval(() => {
       const agora = Date.now();
@@ -72,5 +73,6 @@
     }, 5000);
   })();
 </script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
