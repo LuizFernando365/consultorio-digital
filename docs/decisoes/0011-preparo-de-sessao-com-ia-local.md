@@ -41,6 +41,12 @@ de linguagem, mas o projeto tem uma regra: **nenhum dado de paciente vai para IA
 ## Consequências
 - A geração leva de 30 segundos a 2 minutos no notebook, sem placa de vídeo. Como começa logo depois de
   salvar uma sessão, a preparação costuma estar pronta quando a próxima sessão é aberta.
+- Teste real com gemma3:4b em 07/12/2026, com dados inventados: cada geração levou de 40 a 85 s.
+  - A IA citou uma data que não existia, então o pedido ficou mais rígido:
+    - só vale citar as datas das sessões listadas;
+    - o pedido avisa que a próxima sessão ainda não aconteceu;
+    - a temperatura caiu para 0,1.
+  - Um pedaço solto no fim do resumo é limpo pelo código.
 - Modelos pequenos erram e podem distorcer o que foi dito. Por isso a tela diz que é um apoio e mostra
   de quais sessões veio. Se um resumo sair errado, o erro passa para o seguinte. "Gerar de novo" não
   resolve isso, porque usa o mesmo resumo anterior. Se isso virar problema, a próxima versão pode

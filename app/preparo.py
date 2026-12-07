@@ -11,6 +11,7 @@ A geração roda em segundo plano (pode levar um ou dois minutos no notebook); a
 """
 
 import json
+import re
 import threading
 import urllib.error
 import urllib.request
@@ -76,7 +77,7 @@ class OllamaCliente:
             "messages": mensagens,
             "stream": False,
             "format": esquema,
-            "options": {"temperature": 0.3, "num_ctx": 8192},
+            "options": {"temperature": 0.1, "num_ctx": 8192},
         }, tempo_limite=self.tempo_limite)
         try:
             return json.loads(resposta["message"]["content"])
@@ -90,7 +91,8 @@ INSTRUCOES = """Você ajuda uma terapeuta a se preparar para a próxima sessão 
 Regras:
 - Use somente o que está nas anotações e no resumo anterior. Não invente fatos, falas ou datas.
 - Não faça diagnósticos nem indique remédios. Você dá apoio à preparação; a decisão clínica é da terapeuta.
-- Quando citar algo que o paciente disse, diga de qual sessão (data) veio.
+- Quando citar algo que o paciente disse, diga de qual sessão (data) veio. Use só as datas que aparecem em "[Sessão de ...]".
+- Em "retomar", comece pelo que ficou combinado para a próxima sessão (algo que o paciente vai trazer ou fazer) e ponha a data entre parênteses no fim de cada item.
 - Escreva em português do Brasil, de forma curta e objetiva.
 - Se as anotações forem poucas, diga isso em vez de completar com suposições."""
 
@@ -117,7 +119,7 @@ def montar_mensagens(paciente: Paciente, sessoes: list[Sessao], resumo_anterior:
     """sessoes: as mais recentes, em qualquer ordem. Vão para o pedido da mais antiga para a mais nova."""
     partes = [
         f"Paciente: {paciente.nome.split()[0]}, {idade(paciente.nascimento, hoje)} anos, "
-        f"em acompanhamento desde {paciente.data_inicio:%d/%m/%Y}. Hoje é {hoje:%d/%m/%Y}.",
+        f"em acompanhamento desde {paciente.data_inicio:%d/%m/%Y}. Hoje é {hoje:%d/%m/%Y} (a próxima sessão ainda não aconteceu).",
     ]
     if resumo_anterior:
         partes.append(f"Resumo anterior do acompanhamento:\n{resumo_anterior.strip()}")
@@ -126,6 +128,14 @@ def montar_mensagens(paciente: Paciente, sessoes: list[Sessao], resumo_anterior:
         partes.append(f"[Sessão de {sessao.data_sessao:%d/%m/%Y}]\n{_cortar(sessao.observacao)}")
     partes.append("Escreva o resumo atualizado, os pontos para retomar e as sugestões para a próxima sessão.")
     return [{"role": "system", "content": INSTRUCOES}, {"role": "user", "content": "\n\n".join(partes)}]
+
+
+# Modelos pequenos às vezes deixam um pedaço solto depois do último ponto, ex.: '... (30/11).”, 30/11.'
+_SOBRA_NO_FIM = re.compile(r"([.!?])\s*[”\"']\s*[,;].*$", re.S)
+
+
+def _limpar(texto: str) -> str:
+    return _SOBRA_NO_FIM.sub(r"\1", texto.strip())
 
 
 def _linhas(itens) -> str:
@@ -176,7 +186,7 @@ def gerar_preparo(s: Session, paciente_id: int, ia, hoje: date | None = None) ->
     anterior = preparo_atual(s, paciente_id)
     resposta = ia.gerar(montar_mensagens(paciente, sessoes, anterior.resumo if anterior else None,
                                          hoje or date.today()), ESQUEMA)
-    resumo = str(resposta.get("resumo") or "").strip()
+    resumo = _limpar(str(resposta.get("resumo") or ""))
     if not resumo:
         raise IAIndisponivel("A IA não escreveu o resumo.")
     preparo = PreparoSessao(

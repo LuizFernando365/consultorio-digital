@@ -282,3 +282,16 @@ def test_encerrar_cancela_a_fila_e_espera_a_geracao(engine, sessao_db):
     assert not preparador.preparando(bia.id)
     assert preparador.agendar(bia.id)  # depois de encerrar, ainda aceita pedidos
     preparador.esperar()
+
+
+def test_limpa_pedaco_solto_no_fim_do_resumo():
+    # Caso visto com o gemma3:4b de verdade: sobrou '”, 30/11/2026.' depois do último ponto.
+    sujo = "Tem dormido melhor após a respiração (30/11/2026).”, 30/11/2026. "
+    assert preparo._limpar(sujo) == "Tem dormido melhor após a respiração (30/11/2026)."
+    # Texto normal, inclusive com citação entre aspas, não é mexido.
+    normal = 'Disse que "ninguém escuta" (09/11/2026). Dormiu melhor.'
+    assert preparo._limpar(normal) == normal
+
+
+def test_instrucoes_pedem_combinados_primeiro_com_data():
+    assert "combinado para a próxima sessão" in preparo.INSTRUCOES
