@@ -7,7 +7,7 @@
 {% block conteudo %}
 {% if aviso %}
 <p class="aviso" role="status">{{ icone("check", 18) }}
-  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "anexo" %}Anexo salvo.{% elif aviso == "anexo_removido" %}Anexo apagado.{% else %}Paciente cadastrado.{% endif %}</p>
+  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "anexo" %}Anexo salvo.{% elif aviso == "anexo_removido" %}Anexo apagado.{% elif aviso == "paciente_editado" %}Cadastro atualizado.{% else %}Paciente cadastrado.{% endif %}</p>
 {% endif %}
 {% if erro_anexo %}<p class="aviso aviso-erro" role="alert">{{ erro_anexo }}</p>{% endif %}
 <div class="grade grade-ficha">
@@ -29,7 +29,10 @@
       <dt>Início</dt><dd>{{ paciente.data_inicio | data_br }}</dd>
     </dl>
 
-    <a class="botao-primario largo" href="/sessoes/nova?paciente_id={{ paciente.id }}">{{ icone("mais", 18) }} Registrar sessão</a>
+    <div class="acoes-perfil">
+      <a class="botao-contorno" href="/pacientes/{{ paciente.id }}/editar">{{ icone("lapis", 16) }} Editar cadastro ou status</a>
+      <a class="botao-primario" href="/sessoes/nova?paciente_id={{ paciente.id }}">{{ icone("mais", 18) }} Registrar sessão</a>
+    </div>
   </section>
 
   <section class="cartao historico">

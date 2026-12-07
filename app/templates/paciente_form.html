@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% from "icones.html" import icone %}
-{% block titulo_aba %}Novo paciente{% endblock %}
-{% block titulo %}Novo paciente{% endblock %}
-{% block subtitulo %}Preencha os dados básicos. O histórico começa na primeira sessão.{% endblock %}
+{#- Serve para cadastrar (edicao vazio) e para editar um paciente (edicao = o paciente). -#}
+{% block titulo_aba %}{% if edicao %}Editar {{ edicao.nome }}{% else %}Novo paciente{% endif %}{% endblock %}
+{% block titulo %}{% if edicao %}Editar paciente{% else %}Novo paciente{% endif %}{% endblock %}
+{% block subtitulo %}{% if edicao %}{{ edicao.nome }} · as sessões já registradas não mudam.{% else %}Preencha os dados básicos. O histórico começa na primeira sessão.{% endif %}{% endblock %}
 
 {% macro campo_erro(nome) -%}
   {%- if erros.get(nome) %}<small class="erro" id="erro-{{ nome }}">{{ erros[nome] }}</small>{% endif -%}
@@ -15,10 +16,10 @@
 <div class="grade grade-formulario">
   <div class="coluna-tripla">
   <section class="cartao formulario">
-    <form method="post" action="/pacientes" novalidate>
+    <form method="post" action="{{ '/pacientes/%d' % edicao.id if edicao else '/pacientes' }}" novalidate>
       <label class="inteiro">Nome completo
-        <input name="nome" value="{{ dados.nome or '' }}" autocomplete="off" autofocus{{ invalido("nome") }}
-               hx-get="/pacientes/semelhantes" hx-trigger="input changed delay:300ms" hx-target="#semelhantes">
+        <input name="nome" value="{{ dados.nome or '' }}" autocomplete="off"{% if not edicao %} autofocus
+               hx-get="/pacientes/semelhantes" hx-trigger="input changed delay:300ms" hx-target="#semelhantes"{% endif %}{{ invalido("nome") }}>
         {{ campo_erro("nome") }}
       </label>
       <label>Data de nascimento
@@ -37,13 +38,43 @@
         <input name="responsavel" id="responsavel" value="{{ dados.responsavel or '' }}"{{ invalido("responsavel") }}>
         {{ campo_erro("responsavel") }}
       </label>
+
+      {% if edicao %}
+      <fieldset class="segmentado inteiro">
+        <legend>Status</legend>
+        {% for st in StatusPaciente %}
+        <label><input type="radio" name="status" value="{{ st.value }}"{% if dados.status == st.value %} checked{% endif %}>
+          <span>{{ STATUS_ROTULO[st] }}</span></label>
+        {% endfor %}
+        {{ campo_erro("status") }}
+      </fieldset>
+      {% endif %}
+
       <footer class="acoes inteiro">
-        <a class="botao-contorno" href="/pacientes">Cancelar</a>
-        <button type="submit" class="botao-primario">Salvar paciente</button>
+        <a class="botao-contorno" href="{{ '/pacientes/%d' % edicao.id if edicao else '/pacientes' }}">Cancelar</a>
+        <button type="submit" class="botao-primario">{% if edicao %}Salvar alterações{% else %}Salvar paciente{% endif %}</button>
       </footer>
     </form>
   </section>
 
+  {% if edicao %}
+  <section class="cartao resumo-edicao">
+    <header class="cartao-topo">
+      <div>
+        <h2>Histórico de {{ edicao.nome.split()[0] }}</h2>
+        <p class="rotulo">Para ajudar a decidir o status</p>
+      </div>
+      <a class="link-acao" href="/pacientes/{{ edicao.id }}">Ver ficha completa {{ icone("direita", 16) }}</a>
+    </header>
+    <div class="numeros">
+      <div><span class="rotulo">Sessões</span><strong>{{ sessoes | length }}</strong></div>
+      <div><span class="rotulo">Primeira</span><strong>{{ sessoes[-1].data_sessao | data_br if sessoes else "—" }}</strong></div>
+      <div><span class="rotulo">Última</span><strong>{{ sessoes[0].data_sessao | data_br if sessoes else "—" }}</strong></div>
+      <div><span class="rotulo">Sem sessão há</span>
+        <strong>{% if dias_desde_ultima is none %}—{% elif dias_desde_ultima == 0 %}hoje{% else %}{{ dias_desde_ultima }} dia{{ "s" if dias_desde_ultima != 1 }}{% endif %}</strong></div>
+    </div>
+  </section>
+  {% else %}
   <section class="cartao recentes-cadastros">
     <header class="cartao-topo">
       <div>
@@ -68,8 +99,28 @@
     <div class="vazio">{{ icone("pacientes", 32) }}<p>Nenhum paciente cadastrado ainda.</p></div>
     {% endif %}
   </section>
+  {% endif %}
   </div>
 
+  {% if edicao %}
+  <section class="cartao guia-status">
+    <header class="cartao-topo">
+      <div>
+        <h2>O que cada status significa</h2>
+        <p class="rotulo">O paciente nunca é apagado: só muda de status</p>
+      </div>
+    </header>
+    <dl>
+      <dt><span class="pilula status-ativo">Ativo</span></dt>
+      <dd>Em atendimento. Conta nos números do painel e aparece no alerta "Sem sessão há mais de 30 dias".</dd>
+      <dt><span class="pilula status-alta">Alta</span></dt>
+      <dd>Tratamento concluído. Sai dos números e do alerta; a ficha e as sessões continuam guardadas.</dd>
+      <dt><span class="pilula status-arquivo">Arquivo</span></dt>
+      <dd>Parou sem alta (abandono, mudança, pausa sem prazo). Também sai dos números e do alerta.</dd>
+    </dl>
+    <p class="suave">Mudou de ideia? É só voltar o status para Ativo.</p>
+  </section>
+  {% else %}
   <section class="cartao">
     <header class="cartao-topo">
       <div>
@@ -86,6 +137,7 @@
     </div>
     {% endif %}
   </section>
+  {% endif %}
 </div>
 
 <script>

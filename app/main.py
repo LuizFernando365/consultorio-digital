@@ -321,6 +321,60 @@ def criar_paciente(
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=paciente", status_code=303)
 
 
+def _paciente_ou_404(s: Session, paciente_id: int) -> Paciente:
+    paciente = s.get(Paciente, paciente_id)
+    if paciente is None:
+        raise HTTPException(404, "Paciente não encontrado")
+    return paciente
+
+
+def _tela_editar(request: Request, s: Session, paciente: Paciente, dados: dict, erros: dict, status_code: int = 200):
+    sessoes = servicos.sessoes_do_paciente(s, paciente.id)  # da mais recente para a mais antiga
+    return tela(request, "paciente_form.html", status_code, pagina="pacientes", edicao=paciente, dados=dados,
+                erros=erros, sessoes=sessoes,
+                dias_desde_ultima=(date.today() - sessoes[0].data_sessao).days if sessoes else None)
+
+
+@app.get("/pacientes/{paciente_id}/editar", response_class=HTMLResponse)
+def editar_paciente(request: Request, s: Banco, paciente_id: int):
+    p = _paciente_ou_404(s, paciente_id)
+    dados = dict(nome=p.nome, nascimento=p.nascimento.isoformat(), contato=p.contato, responsavel=p.responsavel or "",
+                 data_inicio=p.data_inicio.isoformat(), status=p.status.value)
+    return _tela_editar(request, s, p, dados, {})
+
+
+@app.post("/pacientes/{paciente_id}", response_class=HTMLResponse)
+def salvar_paciente(
+    request: Request,
+    s: Banco,
+    paciente_id: int,
+    nome: Annotated[str, Form()] = "",
+    nascimento: Annotated[str, Form()] = "",
+    contato: Annotated[str, Form()] = "",
+    responsavel: Annotated[str, Form()] = "",
+    data_inicio: Annotated[str, Form()] = "",
+    status: Annotated[str, Form()] = "",
+):
+    """Salva a edição do cadastro. O paciente nunca é apagado: "sair" é mudar o status."""
+    p = _paciente_ou_404(s, paciente_id)
+    nasc, inicio_ = ler_data(nascimento), ler_data(data_inicio)
+    erros = servicos.validar_paciente(nome, nasc, contato, responsavel, inicio_, date.today())
+    if status not in {e.value for e in StatusPaciente}:
+        erros["status"] = "Escolha o status."
+    if erros:
+        dados = dict(nome=nome, nascimento=nascimento, contato=contato, responsavel=responsavel,
+                     data_inicio=data_inicio, status=status)
+        return _tela_editar(request, s, p, dados, erros, 422)
+    p.nome = " ".join(nome.split())
+    p.nascimento, p.data_inicio = nasc, inicio_
+    p.contato = contato.strip()
+    p.responsavel = responsavel.strip() or None
+    p.status = StatusPaciente(status)
+    s.add(p)
+    s.commit()
+    return RedirectResponse(f"/pacientes/{p.id}?aviso=paciente_editado", status_code=303)
+
+
 @app.get("/pacientes/{paciente_id}", response_class=HTMLResponse)
 def ver_paciente(request: Request, s: Banco, paciente_id: int, aviso: str = "", erro_anexo: str = ""):
     paciente = s.get(Paciente, paciente_id)
