@@ -39,3 +39,16 @@ O áudio não é gravado em disco e não sai do computador (ADR 0006).
 
 Na ficha do paciente: PDF, JPG ou PNG de até 15 MB, ligados ao paciente ou a uma sessão.
 Os arquivos ficam dentro do banco criptografado (ADR 0007).
+
+## Backup (Fase 2)
+
+Backup diário criptografado no Google Drive com rclone `crypt`. A configuração inicial
+(conta Google, senhas e kit de emergência) está em [docs/backup.md](docs/backup.md).
+
+```powershell
+.venv\Scripts\python -m scripts.backup            # faz um backup agora
+.venv\Scripts\python -m scripts.agendar_backup    # agenda todo dia às 12:30
+.venv\Scripts\python -m scripts.verificar_backup backups\<arquivo>.db   # confere uma cópia
+```
+
+A tela mostra "Backup atrasado" se o último backup tiver mais de 2 dias.
