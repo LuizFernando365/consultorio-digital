@@ -10,5 +10,9 @@ py -3.12 -m venv .venv
 copy .env.exemplo .env          # e troque a chave
 .venv\Scripts\python -m scripts.seed   # cria o banco com dados FICTÍCIOS
 .venv\Scripts\python -m pytest         # roda os testes
-.venv\Scripts\uvicorn app.main:app --reload   # abre em http://localhost:8000/saude
+.venv\Scripts\uvicorn app.main:app   # abre em http://localhost:8000
 ```
+
+No primeiro acesso o sistema pede um nome e uma senha (mínimo 8 caracteres).
+Depois disso, toda tela exige essa senha, e o sistema fecha sozinho após
+15 minutos sem uso (ajustável em `CONSULTORIO_MINUTOS_INATIVIDADE`).
