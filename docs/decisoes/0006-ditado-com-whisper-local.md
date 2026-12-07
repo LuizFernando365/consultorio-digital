@@ -35,6 +35,16 @@ Sem ele, a DLL não carrega. O sistema trata esse caso e mostra uma mensagem cla
 **No empacotamento (PyInstaller)** essas DLLs precisam ir junto, ou o instalador precisa instalar o
 Redistributable no notebook da usuária.
 
+## Versão do `av`
+O faster-whisper 1.2.1 chama `av.open(..., metadata_errors=...)`, uma opção que o `av` 19 removeu.
+O `av` fica fixo em **18.1.1** no `requirements.txt` até sair uma versão do faster-whisper que aceite o 19.
+
+## Verificação real (2026-12-07)
+- Visual C++ Redistributable instalado nesta máquina com `winget install Microsoft.VCRedist.2015+.x64`.
+- Uma frase fictícia, falada pela voz pt-BR do Windows e convertida para webm/opus, foi transcrita
+  **palavra por palavra, com pontuação**. O modelo carregou em 2,4 s e cerca de 12 s de fala
+  viraram texto em 5,9 s, na CPU.
+
 ## Testes
 - Os testes usam um transcritor falso: rodam rápido e nunca carregam o modelo.
 - Um teste com o Whisper de verdade roda quando o modelo e o motor estão instalados. Ele lê um
