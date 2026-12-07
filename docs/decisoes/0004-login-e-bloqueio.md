@@ -32,12 +32,10 @@ O sistema tem **uma usuária só** e roda num único processo local.
   como reserva enquanto não há usuária.
 
 ## Fica para depois
-- **Esqueci a senha:** ainda não há como redefinir. A senha não é a chave do banco (essa fica no `.env`),
-  então um script local de redefinição é possível sem perder dados. Deve entrar antes da entrega.
+- ~~**Esqueci a senha**~~ e ~~**log de acesso**~~: feitos no ADR 0005.
 - **Trocar a senha** pela própria tela.
 - **Limite de tentativas erradas:** o Argon2 já torna cada tentativa lenta, e o sistema só é
   acessível do próprio computador. Reavaliar junto com o log de acesso (requisito 8).
-- **Log de acesso** (requisito 8): registrar entradas, saídas, senha errada e bloqueios.
 
 ## Consequências
 - Os testes usam dois navegadores falsos: `cliente` (já logado) e `cliente_anonimo` (sem login).

@@ -16,3 +16,12 @@ copy .env.exemplo .env          # e troque a chave
 No primeiro acesso o sistema pede um nome e uma senha (mínimo 8 caracteres).
 Depois disso, toda tela exige essa senha, e o sistema fecha sozinho após
 15 minutos sem uso (ajustável em `CONSULTORIO_MINUTOS_INATIVIDADE`).
+
+**Esqueceu a senha?** Com o sistema fechado, rode no computador do consultório:
+
+```powershell
+.venv\Scripts\python -m scripts.redefinir_senha
+```
+
+Os prontuários não são afetados, e a redefinição fica registrada no log de acesso
+(ícone de escudo no menu).
