@@ -63,6 +63,21 @@ def anexar(s: Session, paciente: Paciente, dados: bytes, nome: str | None,
     return anexo
 
 
+def remover(s: Session, anexo_id: int) -> int | None:
+    """Apaga o anexo de vez (conteúdo e registro). Devolve o id do paciente, ou None se não existia."""
+    anexo = s.get(Anexo, anexo_id)
+    if anexo is None:
+        return None
+    paciente_id = anexo.paciente_id
+    guardado = s.get(AnexoConteudo, anexo_id)
+    if guardado is not None:
+        s.delete(guardado)
+        s.flush()  # o conteúdo sai antes do registro (chave estrangeira)
+    s.delete(anexo)
+    s.commit()
+    return paciente_id
+
+
 def anexos_do_paciente(s: Session, paciente_id: int) -> list[Anexo]:
     consulta = select(Anexo).where(Anexo.paciente_id == paciente_id)
     return list(s.exec(consulta.order_by(col(Anexo.criado_em).desc(), col(Anexo.id).desc())))

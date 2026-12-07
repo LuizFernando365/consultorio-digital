@@ -7,7 +7,7 @@
 {% block conteudo %}
 {% if aviso %}
 <p class="aviso" role="status">{{ icone("check", 18) }}
-  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "anexo" %}Anexo salvo.{% else %}Paciente cadastrado.{% endif %}</p>
+  {% if aviso == "sessao" %}Sessão salva.{% elif aviso == "anexo" %}Anexo salvo.{% elif aviso == "anexo_removido" %}Anexo apagado.{% else %}Paciente cadastrado.{% endif %}</p>
 {% endif %}
 {% if erro_anexo %}<p class="aviso aviso-erro" role="alert">{{ erro_anexo }}</p>{% endif %}
 <div class="grade grade-ficha">
@@ -87,6 +87,10 @@
           <span><strong>{{ a.nome }}</strong>
             <small>{% if a.sessao_id %}Sessão de {{ (sessoes | selectattr("id", "equalto", a.sessao_id) | first).data_sessao | data_br }}{% else %}Do paciente{% endif %} · {{ a.tamanho | tamanho }}</small></span>
         </a>
+        <form method="post" action="/anexos/{{ a.id }}/remover" onsubmit="return confirm(this.dataset.confirmar)"
+              data-confirmar="Apagar “{{ a.nome }}” de vez? Não dá para desfazer.">
+          <button type="submit" class="botao-remover" aria-label="Apagar {{ a.nome }}" title="Apagar de vez">{{ icone("lixeira", 17) }}</button>
+        </form>
       </li>
       {% endfor %}
     </ul>

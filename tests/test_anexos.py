@@ -137,3 +137,51 @@ def test_conteudo_fica_no_banco_e_nao_em_pasta(cliente, sessao_db, caminho_db):
     assert guardado.dados == PNG
     # nenhum arquivo novo ao lado do banco (só o próprio banco)
     assert [f.name for f in caminho_db.parent.iterdir() if f.is_file() and not f.name.startswith("teste.db")] == []
+
+
+# ---------- remover (apaga de vez) ----------
+
+def test_remover_apaga_de_vez(cliente, sessao_db):
+    p = _paciente(sessao_db)
+    _enviar(cliente, p, PDF, nome="enviado-por-engano.pdf")
+    anexo_id = sessao_db.exec(select(Anexo)).one().id
+
+    resposta = cliente.post(f"/anexos/{anexo_id}/remover", follow_redirects=False)
+    assert resposta.headers["location"] == f"/pacientes/{p.id}?aviso=anexo_removido#anexos"
+    sessao_db.expire_all()
+    assert sessao_db.exec(select(Anexo)).all() == []
+    assert sessao_db.exec(select(AnexoConteudo)).all() == []
+    assert cliente.get(f"/anexos/{anexo_id}").status_code == 404
+    html = cliente.get(f"/pacientes/{p.id}?aviso=anexo_removido").text
+    assert "Anexo apagado." in html and "enviado-por-engano.pdf" not in html
+
+
+def test_remover_pede_confirmacao_mesmo_com_apostrofo_no_nome(cliente, sessao_db):
+    p = _paciente(sessao_db)
+    _enviar(cliente, p, PDF, nome="ficha d'Ana.pdf")
+    html = cliente.get(f"/pacientes/{p.id}").text
+    assert 'onsubmit="return confirm(this.dataset.confirmar)"' in html
+    assert 'data-confirmar="Apagar “ficha d&#39;Ana.pdf” de vez?' in html  # apóstrofo não quebra o JavaScript
+
+
+def test_remover_nao_mexe_nos_outros_anexos(cliente, sessao_db):
+    p = _paciente(sessao_db)
+    _enviar(cliente, p, PDF, nome="fica.pdf")
+    _enviar(cliente, p, PNG, nome="sai.png")
+    sai = sessao_db.exec(select(Anexo).where(Anexo.nome == "sai.png")).one()
+    cliente.post(f"/anexos/{sai.id}/remover")
+    sessao_db.expire_all()
+    assert [a.nome for a in sessao_db.exec(select(Anexo))] == ["fica.pdf"]
+
+
+def test_remover_exige_login(cliente_anonimo):
+    assert cliente_anonimo.post("/anexos/1/remover", follow_redirects=False).headers["location"] == "/entrar"
+
+
+def test_remover_anexo_inexistente_da_404(cliente):
+    assert cliente.post("/anexos/999/remover").status_code == 404
+
+
+def test_banco_sobrescreve_o_que_foi_apagado(engine):
+    with engine.connect() as conexao:
+        assert conexao.exec_driver_sql("PRAGMA secure_delete").scalar() == 1

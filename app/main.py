@@ -352,6 +352,15 @@ def enviar_anexo(
     return RedirectResponse(f"/pacientes/{paciente_id}?aviso=anexo#anexos", status_code=303)
 
 
+@app.post("/anexos/{anexo_id}/remover")
+def remover_anexo(s: Banco, anexo_id: int):
+    """Apaga de vez (decisão da usuária, ADR 0007). A tela pede confirmação antes."""
+    paciente_id = anexos.remover(s, anexo_id)
+    if paciente_id is None:
+        raise HTTPException(404, "Anexo não encontrado")
+    return RedirectResponse(f"/pacientes/{paciente_id}?aviso=anexo_removido#anexos", status_code=303)
+
+
 @app.get("/anexos/{anexo_id}")
 def abrir_anexo(s: Banco, anexo_id: int):
     encontrado = anexos.conteudo(s, anexo_id)

@@ -20,9 +20,11 @@ def criar_engine(caminho: Path | None = None, chave: str | None = None) -> Engin
     engine = create_engine(url)
 
     @event.listens_for(engine, "connect")
-    def _ativar_chaves_estrangeiras(conexao, _registro):
+    def _configurar_conexao(conexao, _registro):
         cursor = conexao.cursor()
         cursor.execute("PRAGMA foreign_keys = ON")
+        # O que é apagado (ex.: anexo removido) é sobrescrito com zeros, e não só marcado como livre.
+        cursor.execute("PRAGMA secure_delete = ON")
         cursor.close()
 
     return engine
