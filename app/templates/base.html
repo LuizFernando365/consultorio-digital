@@ -1,0 +1,47 @@
+{% from "icones.html" import icone, marca %}
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo_aba %}Início{% endblock %} · Resort Terapias</title>
+  <link rel="stylesheet" href="/static/vendor/pico.min.css">
+  <link rel="stylesheet" href="/static/css/estilo.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <a class="marca" href="/" aria-label="Resort Terapias — início">{{ marca() }}</a>
+
+  <header class="cabecalho">
+    <div>
+      <h1>{% block titulo %}{% endblock %}</h1>
+      <p>{% block subtitulo %}{% endblock %}</p>
+    </div>
+    <form class="busca" action="/pacientes" method="get" aria-label="Buscar paciente">
+      <input type="hidden" name="status" value="todos">
+      <input type="search" name="busca" placeholder="Buscar paciente pelo nome…" aria-label="Buscar paciente"
+             value="{{ busca or '' }}">
+      <button type="submit" aria-label="Buscar">{{ icone("busca", 18) }}</button>
+    </form>
+  </header>
+
+  <nav class="menu" aria-label="Menu principal">
+    {% set itens = [
+      ("inicio", "/", "Início"),
+      ("pacientes", "/pacientes", "Pacientes"),
+      ("novo_paciente", "/pacientes/novo", "Novo paciente"),
+      ("nova_sessao", "/sessoes/nova", "Nova sessão"),
+    ] %}
+    {% for chave, href, rotulo in itens %}
+    <a href="{{ href }}" class="menu-item{% if pagina == chave %} ativo{% endif %}" data-rotulo="{{ rotulo }}"
+       aria-label="{{ rotulo }}"{% if pagina == chave %} aria-current="page"{% endif %}>{{ icone(chave, 21) }}</a>
+    {% endfor %}
+  </nav>
+
+  <main class="conteudo">
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% from "icones.html" import icone %}
+<header class="cartao-topo">
+  <div>
+    <h2>Últimas sessões</h2>
+    <p class="rotulo">{% if paciente %}{{ paciente.nome }}{% else %}Para lembrar o contexto{% endif %}</p>
+  </div>
+</header>
+{% if not paciente %}
+<div class="vazio">{{ icone("pacientes", 32) }}<p>Escolha o paciente para ver as últimas sessões dele aqui.</p></div>
+{% elif recentes %}
+<ul class="lista rolagem">
+  {% for s in recentes %}
+  <li class="item-sessao {% if s.origem == OrigemSessao.MIGRADO_PAPEL %}papel{% endif %}">
+    <strong>{{ s.data_sessao | data_br }}</strong>
+    <p class="resumo-texto">{{ s.observacao }}</p>
+  </li>
+  {% endfor %}
+</ul>
+<a class="link-acao" href="/pacientes/{{ paciente.id }}">Ver ficha completa {{ icone("direita", 16) }}</a>
+{% else %}
+<div class="vazio">{{ icone("nova_sessao", 32) }}<p>Esta será a primeira sessão de {{ paciente.nome.split()[0] }}.</p></div>
+{% endif %}

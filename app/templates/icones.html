@@ -1,0 +1,50 @@
+{#- Ícones de traço fino (estilo da referência). Uso: {{ icone("busca") }} -#}
+{% macro icone(nome, tamanho=20) -%}
+<svg class="icone" width="{{ tamanho }}" height="{{ tamanho }}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if nome == "inicio" -%}
+  <rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/>
+  <rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+{%- elif nome == "pacientes" -%}
+  <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/>
+  <path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>
+{%- elif nome == "novo_paciente" -%}
+  <circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.5 0 2.8.4 3.9 1.1"/>
+  <path d="M18.5 13.5v6M15.5 16.5h6"/>
+{%- elif nome == "nova_sessao" -%}
+  <path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/>
+  <path d="M8.5 13h7M8.5 16.5h4.5"/>
+{%- elif nome == "busca" -%}
+  <circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>
+{%- elif nome == "esquerda" -%}
+  <path d="m14.5 6-6 6 6 6"/>
+{%- elif nome == "direita" -%}
+  <path d="m9.5 6 6 6-6 6"/>
+{%- elif nome == "seta" -%}
+  <path d="M7 17 17 7M8.5 7H17v8.5"/>
+{%- elif nome == "calendario" -%}
+  <rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>
+  <path d="m9 15 2 2 4-4"/>
+{%- elif nome == "relogio" -%}
+  <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+{%- elif nome == "check" -%}
+  <circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/>
+{%- elif nome == "mais" -%}
+  <path d="M12 5v14M5 12h14"/>
+{%- elif nome == "papel" -%}
+  <path d="M6 3.5h9l3 3v14H6z"/><path d="M9 9h6M9 12.5h6M9 16h4"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro marca(tamanho=44) -%}
+{#- Sol estilizado (do esboço): miolo verde petróleo, raios dourados. -#}
+<svg width="{{ tamanho }}" height="{{ tamanho }}" viewBox="0 0 48 48" aria-hidden="true">
+  <g stroke="#C5A253" stroke-width="4" stroke-linecap="round">
+    {%- for i in range(12) %}
+    <line x1="24" y1="3.5" x2="24" y2="10" transform="rotate({{ i * 30 }} 24 24)"/>
+    {%- endfor %}
+  </g>
+  <circle cx="24" cy="24" r="9.5" fill="#0F4C5C"/>
+</svg>
+{%- endmacro %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}Nova sessão{% endblock %}
+{% block titulo %}Nova sessão{% endblock %}
+{% block subtitulo %}Registre um atendimento ou digite uma ficha antiga do papel.{% endblock %}
+
+{% macro campo_erro(nome) -%}
+  {%- if erros.get(nome) %}<small class="erro" id="erro-{{ nome }}">{{ erros[nome] }}</small>{% endif -%}
+{%- endmacro %}
+{% macro invalido(nome) -%}
+  {%- if erros.get(nome) %} aria-invalid="true" aria-describedby="erro-{{ nome }}"{% endif -%}
+{%- endmacro %}
+
+{% block conteudo %}
+<div class="grade grade-formulario">
+  <section class="cartao formulario">
+    <form method="post" action="/sessoes" class="form-sessao" novalidate>
+      <label class="duplo">Paciente
+        <select name="paciente_id" hx-get="/sessoes/recentes" hx-trigger="change" hx-target="#recentes"{{ invalido("paciente_id") }}>
+          <option value="">Escolha o paciente…</option>
+          {% for p in pacientes %}
+          <option value="{{ p.id }}"{% if p.id == dados.paciente_id %} selected{% endif %}>
+            {{ p.nome }}{% if p.status != StatusPaciente.ATIVO %} ({{ STATUS_ROTULO[p.status] | lower }}){% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        {{ campo_erro("paciente_id") }}
+      </label>
+      <label>Data da sessão
+        <input type="date" name="data_sessao" max="{{ hoje.isoformat() }}" value="{{ dados.data_sessao }}"{{ invalido("data_sessao") }}>
+        {{ campo_erro("data_sessao") }}
+      </label>
+
+      <fieldset class="segmentado inteiro">
+        <legend>Origem</legend>
+        {% for valor, rotulo, ico in [("atendimento", "Atendimento", "nova_sessao"), ("migrado_papel", "Migrado do papel", "papel")] %}
+        <label><input type="radio" name="origem" value="{{ valor }}"{% if dados.origem == valor %} checked{% endif %}>
+          <span>{{ icone(ico, 18) }} {{ rotulo }}</span></label>
+        {% endfor %}
+      </fieldset>
+
+      <label class="inteiro observacao-campo">Observação
+        <textarea name="observacao" placeholder="Como foi a sessão…"{{ invalido("observacao") }}>{{ dados.observacao or '' }}</textarea>
+        {{ campo_erro("observacao") }}
+      </label>
+
+      <footer class="acoes inteiro">
+        <p class="suave">{{ icone("relogio", 16) }} Depois de salvo, o texto não é alterado: correções viram uma nova entrada com data.</p>
+        <button type="submit" class="botao-primario">Salvar sessão</button>
+      </footer>
+    </form>
+  </section>
+
+  <section class="cartao">
+    <div id="recentes" class="recentes">{% include "parciais/recentes.html" %}</div>
+  </section>
+</div>
+{% endblock %}

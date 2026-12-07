@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}{{ paciente.nome }}{% endblock %}
+{% block titulo %}{{ paciente.nome }}{% endblock %}
+{% block subtitulo %}Ficha do paciente e histórico de sessões.{% endblock %}
+
+{% block conteudo %}
+{% if aviso %}
+<p class="aviso" role="status">{{ icone("check", 18) }}
+  {% if aviso == "sessao" %}Sessão salva.{% else %}Paciente cadastrado.{% endif %}</p>
+{% endif %}
+<div class="grade grade-ficha">
+  <section class="cartao perfil">
+    <span class="avatar avatar-grande">{{ paciente.nome | iniciais }}</span>
+    <h2>{{ paciente.nome }}</h2>
+    <p><span class="pilula status-{{ paciente.status.value }}">{{ STATUS_ROTULO[paciente.status] }}</span> · {{ idade }} anos</p>
+
+    <div class="numeros">
+      <div><span class="rotulo">Sessões</span><strong>{{ sessoes | length }}</strong></div>
+      <div><span class="rotulo">Desde</span><strong>{{ paciente.data_inicio.strftime("%m/%Y") }}</strong></div>
+      <div><span class="rotulo">Última</span><strong>{{ sessoes[0].data_sessao.strftime("%d/%m") if sessoes else "—" }}</strong></div>
+    </div>
+
+    <dl class="dados">
+      <dt>Nascimento</dt><dd>{{ paciente.nascimento | data_br }}</dd>
+      <dt>Contato</dt><dd>{{ paciente.contato }}</dd>
+      {% if paciente.responsavel %}<dt>Responsável</dt><dd>{{ paciente.responsavel }}</dd>{% endif %}
+      <dt>Início</dt><dd>{{ paciente.data_inicio | data_br }}</dd>
+    </dl>
+
+    <a class="botao-primario largo" href="/sessoes/nova?paciente_id={{ paciente.id }}">{{ icone("mais", 18) }} Registrar sessão</a>
+  </section>
+
+  <section class="cartao historico">
+    <header class="cartao-topo">
+      <div>
+        <h2>Sessões</h2>
+        <p class="rotulo">Da mais recente para a mais antiga</p>
+      </div>
+      <span class="pilula pilula-petroleo">{{ sessoes | length }}</span>
+    </header>
+    {% if sessoes %}
+    <ol class="linha-tempo rolagem">
+      {% for s in sessoes %}
+      <li>
+        <div class="data-bloco">
+          <strong>{{ s.data_sessao.day }}</strong>
+          <span>{{ MESES[s.data_sessao.month - 1][:3] }} {{ s.data_sessao.year }}</span>
+        </div>
+        <div>
+          <p class="meta">
+            <span class="pilula {% if s.origem == OrigemSessao.MIGRADO_PAPEL %}pilula-dourado{% else %}pilula-petroleo{% endif %}">{{ ORIGEM_ROTULO[s.origem] }}</span>
+            <span class="suave">registrada em {{ s.data_registro | datahora }}</span>
+          </p>
+          <p class="observacao">{{ s.observacao }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="vazio">{{ icone("nova_sessao", 36) }}<p>Nenhuma sessão registrada ainda.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

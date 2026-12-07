@@ -1,0 +1,57 @@
+{% from "icones.html" import icone %}
+{#- Calendário + sessões do dia escolhido. O HTMX troca este bloco inteiro ao clicar num dia ou mudar o mês. -#}
+<div id="agenda" class="agenda">
+  <section class="cartao dia">
+    <header class="cartao-topo">
+      <div>
+        <h2>{% if dia == hoje %}Hoje{% else %}{{ DIAS_SEMANA[(dia.weekday() + 1) % 7] }}, {{ dia.day }} de {{ MESES[dia.month - 1] | lower }}{% endif %}</h2>
+        <p class="rotulo">{% if dia == hoje %}{{ dia | data_br }} · {% endif %}sessões do dia</p>
+      </div>
+      <span class="pilula pilula-petroleo">{{ sessoes_dia | length }}</span>
+    </header>
+    {% if sessoes_dia %}
+    <ul class="lista rolagem">
+      {% for sessao, paciente in sessoes_dia %}
+      <li class="item-sessao {% if sessao.origem == OrigemSessao.MIGRADO_PAPEL %}papel{% endif %}">
+        <a href="/pacientes/{{ paciente.id }}">{{ paciente.nome }}</a>
+        <span class="suave">{{ ORIGEM_ROTULO[sessao.origem] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <a class="link-acao" href="/sessoes/nova?data={{ dia.isoformat() }}">{{ icone("mais", 16) }} Registrar sessão neste dia</a>
+    {% else %}
+    <div class="vazio">
+      {{ icone("calendario", 32) }}
+      <p>Nenhuma sessão registrada neste dia.</p>
+      <a class="botao-contorno" href="/sessoes/nova?data={{ dia.isoformat() }}">Registrar sessão</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="cartao calendario">
+    <header class="calendario-topo">
+      <button class="circulo" aria-label="Mês anterior"
+              hx-get="/painel/agenda?mes={{ mes_anterior.strftime('%Y-%m') }}&dia={{ dia.isoformat() }}"
+              hx-target="#agenda" hx-swap="outerHTML">{{ icone("esquerda", 18) }}</button>
+      <h2>{{ MESES[mes.month - 1] }} <span class="suave">{{ mes.year }}</span></h2>
+      <button class="circulo" aria-label="Próximo mês"
+              hx-get="/painel/agenda?mes={{ mes_seguinte.strftime('%Y-%m') }}&dia={{ dia.isoformat() }}"
+              hx-target="#agenda" hx-swap="outerHTML">{{ icone("direita", 18) }}</button>
+    </header>
+    <div class="calendario-grade">
+      {% for nome in DIAS_SEMANA %}<span class="dia-semana">{{ nome }}</span>{% endfor %}
+      {% for semana in semanas %}{% for d in semana %}
+        {% if d %}
+        <button class="dia-mes{% if d in dias_com_sessao %} com-sessao{% endif %}{% if d == hoje %} hoje{% endif %}{% if d == dia %} escolhido{% endif %}"
+                aria-label="{{ d | data_br }}{% if d in dias_com_sessao %}, com sessões{% endif %}"
+                hx-get="/painel/agenda?mes={{ mes.strftime('%Y-%m') }}&dia={{ d.isoformat() }}"
+                hx-target="#agenda" hx-swap="outerHTML">{{ d.day }}</button>
+        {% else %}<span></span>{% endif %}
+      {% endfor %}{% endfor %}
+    </div>
+    <footer class="legenda">
+      <span><i class="marcador com-sessao"></i>Com sessão</span>
+      <span><i class="marcador hoje"></i>Hoje</span>
+    </footer>
+  </section>
+</div>

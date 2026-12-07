@@ -1,0 +1,17 @@
+{% from "icones.html" import icone %}
+{% if not nome.strip() %}
+<div class="vazio">{{ icone("busca", 32) }}<p>Ao digitar o nome, os pacientes com nome parecido aparecem aqui.</p></div>
+{% elif pacientes %}
+<ul class="lista">
+  {% for p in pacientes %}
+  <li class="pessoa-linha">
+    <span class="avatar">{{ p.nome | iniciais }}</span>
+    <span><a href="/pacientes/{{ p.id }}"><strong>{{ p.nome }}</strong></a>
+      <small>Nascimento {{ p.nascimento | data_br }}</small></span>
+    <span class="pilula status-{{ p.status.value }}">{{ STATUS_ROTULO[p.status] }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="vazio">{{ icone("check", 32) }}<p>Nenhum paciente com nome parecido.</p></div>
+{% endif %}

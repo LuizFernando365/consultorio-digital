@@ -1,0 +1,444 @@
+/* Consultório Digital — identidade Resort Terapias
+   Base: Pico CSS (formulários, tabelas). Aqui: paleta, cartões, menu e telas.
+   Regras da referência: fundo neutro quente, cartões brancos sem borda e sem sombra,
+   cantos bem arredondados, pílulas para etiquetas, item de menu ativo em círculo cheio. */
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("../fontes/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+/* ---------- Paleta ---------- */
+:root {
+  --petroleo: #0f4c5c;
+  --petroleo-escuro: #0a3742;
+  --petroleo-medio: #3f7380;
+  --petroleo-claro: #e3eef0;
+  --dourado: #c5a253;
+  --dourado-escuro: #8f7131;
+  --dourado-claro: #f6eedb;
+  --branco: #ffffff;
+  --fundo: #efede6;
+  --campo: #f6f5f1;
+  --texto: #12313a;
+  --texto-suave: #6b7e84;
+  --linha: #ebe8e0;
+  --erro: #b4442f;
+
+  --raio: 22px;
+  --raio-medio: 14px;
+  --raio-pequeno: 10px;
+  --espaco: 18px;
+}
+
+/* Ajustes do Pico (mesmo seletor do Pico, declarado depois, para vencer). */
+:root:not([data-theme="dark"]) {
+  --pico-font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --pico-font-size: 93.75%;
+  --pico-line-height: 1.45;
+  --pico-background-color: var(--fundo);
+  --pico-color: var(--texto);
+  --pico-muted-color: var(--texto-suave);
+  --pico-primary: var(--petroleo);
+  --pico-primary-background: var(--petroleo);
+  --pico-primary-border: var(--petroleo);
+  --pico-primary-hover: var(--petroleo-escuro);
+  --pico-primary-hover-background: var(--petroleo-escuro);
+  --pico-primary-focus: rgba(15, 76, 92, 0.22);
+  --pico-border-radius: var(--raio-pequeno);
+  --pico-form-element-background-color: var(--campo);
+  --pico-form-element-border-color: var(--campo);
+  --pico-form-element-active-background-color: var(--branco);
+  --pico-form-element-active-border-color: var(--petroleo-medio);
+  --pico-form-element-focus-color: rgba(15, 76, 92, 0.18);
+  --pico-form-element-placeholder-color: #9aa8ac;
+  --pico-form-element-invalid-border-color: var(--erro);
+  --pico-form-element-spacing-vertical: 0.7rem;
+  --pico-form-element-spacing-horizontal: 0.9rem;
+  --pico-table-border-color: var(--linha);
+  --pico-spacing: 1rem;
+  --pico-typography-spacing-vertical: 0;
+  --pico-text-decoration: none;
+}
+
+body { background: var(--fundo); }
+a { text-decoration: none; }
+h1, h2, h3 { color: var(--texto); margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+.suave { color: var(--texto-suave); }
+.icone { flex-shrink: 0; }
+
+/* ---------- Estrutura: marca | cabeçalho / menu | conteúdo ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 22px 26px;
+  height: 100vh;
+  padding: 24px 30px 26px;
+}
+
+.marca { display: grid; place-items: center; align-self: center; }
+
+.cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.cabecalho h1 { font-size: 1.75rem; }
+.cabecalho p { color: var(--texto-suave); margin-top: 2px; }
+
+.busca {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--branco); border-radius: 999px;
+  padding: 6px 6px 6px 20px; width: min(380px, 40vw); margin: 0;
+}
+.busca input[type="search"] {
+  flex: 1; min-width: 0; width: auto; background-image: none;
+  margin: 0; border: 0; background-color: transparent; padding: 0.45rem 0; padding-inline-start: 0; height: auto;
+  box-shadow: none; border-radius: 0; --pico-form-element-focus-color: transparent;
+}
+.busca input[type="search"]:focus { box-shadow: none; }
+.busca button {
+  display: grid; place-items: center; width: 42px; min-width: 42px; height: 42px; padding: 0; margin: 0;
+  border-radius: 50%; border: 0; background: var(--petroleo); color: var(--branco); flex-shrink: 0;
+}
+.busca button:hover { background: var(--petroleo-escuro); }
+
+/* Menu lateral: pílula branca vertical; item ativo = círculo cheio em verde petróleo. */
+.menu {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px;
+  background: var(--branco); border-radius: 999px; padding: 14px 0;
+  align-self: stretch; position: sticky; top: 24px; max-height: calc(100vh - 48px);
+}
+.menu-item {
+  position: relative; display: grid; place-items: center;
+  width: 48px; height: 48px; border-radius: 50%;
+  color: #8b989c; transition: background 0.15s, color 0.15s;
+}
+.menu-item:hover { background: var(--petroleo-claro); color: var(--petroleo); }
+.menu-item.ativo { background: var(--petroleo); color: var(--branco); }
+.menu-item.ativo::before { /* fio dourado discreto marcando o ativo */
+  content: ""; position: absolute; left: -12px; width: 4px; height: 22px;
+  border-radius: 4px; background: var(--dourado);
+}
+.menu-item::after { /* nome do item ao passar o mouse */
+  content: attr(data-rotulo); position: absolute; left: 60px; white-space: nowrap;
+  background: var(--petroleo-escuro); color: var(--branco); font-size: 0.8rem;
+  padding: 5px 10px; border-radius: 8px; opacity: 0; pointer-events: none;
+  transform: translateX(-4px); transition: opacity 0.15s, transform 0.15s; z-index: 5;
+}
+.menu-item:hover::after, .menu-item:focus-visible::after { opacity: 1; transform: none; }
+
+.conteudo { display: flex; flex-direction: column; gap: var(--espaco); min-width: 0; min-height: 0; }
+
+/* ---------- Cartões ---------- */
+.grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espaco); flex: 1; min-height: 0; }
+
+.cartao {
+  background: var(--branco); border-radius: var(--raio); padding: 22px 24px;
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; margin: 0; /* Pico dá margem a <section> */
+}
+.cartao h2 { font-size: 1.12rem; }
+.cartao-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cartao-cheio { flex: 1; }
+.rotulo { color: var(--texto-suave); font-size: 0.86rem; }
+.rolagem { overflow-y: auto; min-height: 0; flex: 1; }
+
+/* Pílulas (etiquetas pequenas) */
+.pilula {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+}
+.pilula-petroleo, .status-ativo { background: var(--petroleo-claro); color: var(--petroleo); }
+.pilula-dourado, .status-alta { background: var(--dourado-claro); color: var(--dourado-escuro); }
+.pilula-neutra, .status-arquivo { background: #f0efea; color: var(--texto-suave); }
+
+/* Botões */
+.botao-primario, a.botao-primario {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, var(--petroleo-medio), var(--petroleo));
+  color: var(--branco); border: 0; border-radius: var(--raio-pequeno);
+  padding: 0.7rem 1.2rem; font-weight: 600; font-size: 0.92rem; width: auto; margin: 0;
+}
+.botao-primario:hover { background: var(--petroleo-escuro); color: var(--branco); }
+.botao-primario.largo { width: 100%; margin-top: auto; }
+.botao-contorno {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--petroleo-claro); color: var(--petroleo); border-radius: var(--raio-pequeno);
+  padding: 0.4rem 0.9rem; font-weight: 600; font-size: 0.85rem; white-space: nowrap;
+}
+.botao-contorno:hover { background: var(--petroleo-claro); }
+.link-acao { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.88rem; color: var(--petroleo); }
+.link-acao:hover { color: var(--dourado-escuro); }
+
+.avatar {
+  display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--petroleo-claro); color: var(--petroleo); font-weight: 700; font-size: 0.82rem;
+}
+
+.lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.lista li { list-style: none; margin: 0; }
+
+.vazio {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; color: var(--texto-suave); padding: 12px;
+}
+.vazio .icone { color: var(--dourado); }
+
+/* Item com barra lateral colorida (referência "Your Transfers"): petróleo = atendimento, dourado = papel */
+.item-sessao {
+  display: flex; flex-direction: column; gap: 2px;
+  border-left: 3px solid var(--petroleo); padding: 6px 0 6px 12px; margin: 0 0 8px !important;
+}
+.item-sessao.papel { border-left-color: var(--dourado); }
+.item-sessao a { font-weight: 600; color: var(--texto); }
+.item-sessao a:hover { color: var(--petroleo); }
+.item-sessao .suave { font-size: 0.82rem; }
+
+/* ---------- Tela inicial ---------- */
+.grade-inicio { grid-template-rows: auto minmax(0, 1fr); }
+
+.indicador { flex-direction: row; align-items: center; gap: 14px; position: relative; padding-top: 20px; padding-bottom: 20px; }
+.indicador > div { flex: 1; }
+.indicador-icone {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
+  background: var(--petroleo-claro); color: var(--petroleo); flex-shrink: 0;
+}
+.indicador .valor {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 1.85rem; font-weight: 600; line-height: 1.15; color: var(--texto);
+}
+.indicador .valor .pilula { font-size: 0.74rem; }
+
+.destaque {
+  flex-direction: row; align-items: center; justify-content: space-between;
+  background: linear-gradient(135deg, var(--petroleo-medio) 0%, var(--petroleo) 55%, var(--petroleo-escuro) 100%);
+  color: var(--branco); transition: transform 0.15s;
+}
+.destaque:hover { transform: translateY(-2px); color: var(--branco); }
+.destaque p { color: inherit; }
+.destaque .valor-destaque { font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+.destaque .rotulo { color: rgba(255, 255, 255, 0.78); margin-top: 4px; }
+.destaque-seta {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--dourado); color: var(--petroleo-escuro); flex-shrink: 0;
+}
+
+.coluna-dupla { grid-column: span 2; display: flex; flex-direction: column; gap: var(--espaco); min-height: 0; }
+.tudo-certo { display: flex; align-items: center; gap: 8px; color: var(--texto-suave); }
+.tudo-certo .icone { color: var(--petroleo); }
+.linha-atencao {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center; gap: 14px; padding: 6px 4px; border-bottom: 1px solid var(--linha);
+}
+.lista .linha-atencao:last-child { border-bottom: 0; }
+.linha-atencao .nome { font-weight: 600; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-atencao .nome:hover { color: var(--petroleo); }
+.linha-atencao .suave { font-size: 0.85rem; white-space: nowrap; }
+
+/* O bloco do HTMX não cria caixa própria: os dois cartões ficam direto na grade. */
+.agenda { display: contents; }
+
+.calendario-topo { display: flex; align-items: center; justify-content: space-between; }
+.calendario-topo h2 { font-size: 1.12rem; }
+.circulo {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; margin: 0;
+  border-radius: 50%; border: 1.5px solid var(--linha); background: var(--branco); color: var(--texto);
+}
+.circulo:hover { background: var(--petroleo-claro); border-color: var(--petroleo-claro); color: var(--petroleo); }
+
+.calendario-grade {
+  flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto; grid-auto-rows: 1fr;
+  align-items: center; justify-items: center; row-gap: 2px;
+}
+.dia-semana { font-size: 0.75rem; font-weight: 600; color: var(--texto-suave); padding: 4px 0 6px; }
+.dia-mes {
+  width: 34px; height: 34px; padding: 0; margin: 0; border-radius: 50%;
+  border: 1.5px solid transparent; background: transparent; color: var(--texto);
+  font-size: 0.88rem; font-weight: 500; cursor: pointer;
+}
+.dia-mes:hover { background: var(--petroleo-claro); }
+.dia-mes.com-sessao { border-color: var(--petroleo-medio); }
+.dia-mes.hoje { background: var(--dourado-claro); color: var(--dourado-escuro); font-weight: 700; }
+.dia-mes.escolhido, .dia-mes.escolhido:hover { background: var(--petroleo); border-color: var(--petroleo); color: var(--branco); }
+
+.legenda { display: flex; gap: 16px; font-size: 0.78rem; color: var(--texto-suave); }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.marcador { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.marcador.com-sessao { border: 1.5px solid var(--petroleo-medio); }
+.marcador.hoje { background: var(--dourado-claro); border: 1.5px solid var(--dourado); }
+
+/* ---------- Lista de pacientes ---------- */
+.filtros { display: flex; gap: 6px; background: var(--campo); padding: 4px; border-radius: 999px; }
+.filtro { padding: 6px 16px; border-radius: 999px; color: var(--texto-suave); font-weight: 600; font-size: 0.86rem; }
+.filtro:hover { color: var(--petroleo); }
+.filtro.ativo { background: var(--petroleo); color: var(--branco); }
+.cartao-cheio > .cartao-topo { align-items: center; }
+.cartao-cheio > .cartao-topo > p { flex: 1; }
+
+.tabela { margin: 0; font-size: 0.9rem; }
+.tabela th {
+  position: sticky; top: 0; z-index: 1; background: var(--branco);
+  color: var(--texto-suave); font-weight: 600; font-size: 0.8rem;
+}
+.tabela td, .tabela th { padding: 0.65rem 0.75rem; background-color: var(--branco); }
+.tabela tbody tr:hover td { background: #fafaf7; }
+.pessoa { display: flex; align-items: center; gap: 12px; color: var(--texto); }
+.pessoa:hover strong { color: var(--petroleo); }
+.pessoa small, .pessoa-linha small { display: block; color: var(--texto-suave); font-size: 0.8rem; }
+
+/* ---------- Ficha do paciente ---------- */
+.aviso {
+  display: flex; align-items: center; gap: 8px; align-self: flex-start;
+  background: var(--petroleo-claro); color: var(--petroleo); font-weight: 600;
+  padding: 8px 16px; border-radius: 999px;
+}
+.grade-ficha { grid-template-rows: minmax(0, 1fr); }
+.perfil { align-items: center; text-align: center; overflow-y: auto; }
+.avatar-grande { width: 84px; height: 84px; font-size: 1.6rem; background: var(--dourado-claro); color: var(--dourado-escuro); }
+.perfil h2 { font-size: 1.25rem; }
+.perfil > p { color: var(--texto-suave); }
+.numeros { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; padding: 8px 0; }
+.numeros div { display: flex; flex-direction: column; gap: 2px; }
+.numeros strong { font-size: 1.3rem; font-weight: 600; }
+.dados {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; width: 100%; margin: 0;
+  text-align: left; border-top: 1px solid var(--linha); padding-top: 16px; font-size: 0.9rem;
+}
+.dados dt { color: var(--texto-suave); font-weight: 400; }
+.dados dd { margin: 0; text-align: right; font-weight: 500; }
+
+.historico { grid-column: span 3; }
+.linha-tempo { list-style: none; padding: 0 6px 0 0; margin: 0; }
+.linha-tempo li {
+  list-style: none; display: grid; grid-template-columns: 76px 1fr; gap: 18px;
+  padding: 16px 0; border-bottom: 1px solid var(--linha); margin: 0;
+}
+.linha-tempo li:first-child { padding-top: 4px; }
+.linha-tempo li:last-child { border-bottom: 0; }
+.data-bloco {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--campo); border-radius: var(--raio-medio); padding: 10px 4px; align-self: start;
+}
+.data-bloco strong { font-size: 1.5rem; line-height: 1; font-weight: 600; }
+.data-bloco span { font-size: 0.74rem; color: var(--texto-suave); margin-top: 4px; }
+.meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; margin-bottom: 8px; }
+.observacao { white-space: pre-wrap; line-height: 1.6; }
+
+/* ---------- Formulários ---------- */
+.grade-formulario { grid-template-rows: minmax(0, 1fr); }
+.formulario { grid-column: span 3; }
+.coluna-tripla { grid-column: span 3; display: flex; flex-direction: column; gap: var(--espaco); min-height: 0; }
+.coluna-tripla .formulario { flex: 0 0 auto; }
+.recentes-cadastros { flex: 1; }
+.linha-cadastro {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px;
+  padding: 6px 4px; border-bottom: 1px solid var(--linha);
+}
+.lista .linha-cadastro:last-child { border-bottom: 0; }
+.linha-cadastro small { display: block; color: var(--texto-suave); font-size: 0.8rem; }
+.linha-cadastro a.nome { font-weight: 600; color: var(--texto); }
+.formulario form {
+  flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px;
+  align-content: start;
+}
+.formulario label { font-weight: 600; font-size: 0.9rem; }
+.formulario label .suave { font-weight: 400; font-size: 0.82rem; }
+.formulario input, .formulario select, .formulario textarea { margin-top: 6px; margin-bottom: 14px; font-weight: 400; }
+.inteiro { grid-column: 1 / -1; }
+.erro { display: block; margin-top: -10px; margin-bottom: 12px; color: var(--erro) !important; font-weight: 500; }
+.destaque-texto { color: var(--dourado-escuro) !important; font-weight: 600 !important; }
+.acoes {
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  border-top: 1px solid var(--linha); padding-top: 18px; margin-top: 6px; align-self: end;
+}
+.acoes p { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.acoes .botao-primario { width: auto; padding-inline: 1.6rem; }
+
+/* Sessão: paciente ocupa 2/3, data 1/3; observação cresce até o fim do cartão. */
+.form-sessao {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: stretch !important;
+}
+.duplo { grid-column: span 2; }
+.observacao-campo { display: flex; flex-direction: column; min-height: 0; }
+.observacao-campo textarea { flex: 1; min-height: 160px; resize: none; line-height: 1.6; margin-bottom: 0; }
+
+.segmentado { border: 0; padding: 0; margin: 0 0 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+.segmentado legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
+.segmentado label { margin: 0; }
+.segmentado input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmentado span {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 9px 18px; border-radius: 999px; background: var(--campo); color: var(--texto-suave); font-weight: 600;
+}
+.segmentado input:checked + span { background: var(--petroleo); color: var(--branco); }
+.segmentado input[value="migrado_papel"]:checked + span { background: var(--dourado); color: var(--petroleo-escuro); }
+.segmentado input:focus-visible + span { outline: 2px solid var(--dourado); outline-offset: 2px; }
+
+.recentes { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; }
+.resumo-texto {
+  font-size: 0.86rem; color: var(--texto-suave); margin-top: 2px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pessoa-linha { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.pessoa-linha > span:nth-child(2) { flex: 1; min-width: 0; }
+.pessoa-linha a { color: var(--texto); }
+
+/* ---------- Telas menores (notebook pequeno / janela estreita) ---------- */
+/* Janela baixa ou estreita: volta a rolar a página inteira. */
+@media (max-height: 680px), (max-width: 1150px) {
+  .app { height: auto; min-height: 100vh; }
+}
+@media (max-width: 1150px) {
+  .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grade-inicio { grid-template-rows: none; }
+  .atencao, .historico, .formulario { grid-column: 1 / -1; }
+  .cabecalho { flex-wrap: wrap; }
+}
+
+/* ---------- Gráfico de sessões por semana ----------
+   Uma série = uma cor. Colunas finas (até 24px), topo arredondado 4px, base reta.
+   Número só na semana atual e na maior; o resto aparece ao passar o mouse. */
+.grafico { flex: 1; min-height: 190px; }
+.grafico .cartao-topo .legenda { align-self: center; }
+.marcador.parcial { background: var(--petroleo-claro); border: 1.5px dashed var(--petroleo-medio); border-radius: 3px; }
+.colunas { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; min-height: 0; }
+.coluna { position: relative; display: grid; grid-template-rows: 1fr auto; gap: 8px; outline: none; cursor: default; }
+.coluna .area {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  border-bottom: 1px solid var(--linha); min-height: 0; padding-top: 22px; /* espaço para o número */
+}
+.barra {
+  position: relative; flex-shrink: 0;
+  width: min(24px, 60%); min-height: 2px; background: var(--petroleo);
+  border-radius: 4px 4px 0 0; transition: background 0.15s;
+}
+.barra.parcial { background: var(--petroleo-claro); outline: 1.5px dashed var(--petroleo-medio); outline-offset: -1.5px; }
+.valor-coluna {
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  font-size: 0.8rem; font-weight: 600; color: var(--texto);
+}
+.eixo { text-align: center; font-size: 0.75rem; color: var(--texto-suave); white-space: nowrap; }
+.coluna:hover .area, .coluna:focus-visible .area { background: linear-gradient(to top, #f7f6f2, transparent); }
+.coluna:hover .barra:not(.parcial), .coluna:focus-visible .barra:not(.parcial) { background: var(--petroleo-escuro); }
+.coluna::after { /* dica (tooltip) */
+  content: attr(data-dica); position: absolute; bottom: calc(100% - 8px); left: 50%;
+  transform: translate(-50%, 4px); white-space: nowrap; z-index: 3;
+  background: var(--petroleo-escuro); color: var(--branco); font-size: 0.78rem;
+  padding: 5px 10px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s;
+}
+.coluna:hover::after, .coluna:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.coluna:first-child::after { left: 0; transform: translate(0, 4px); }
+.coluna:last-child::after { left: auto; right: 0; transform: translate(0, 4px); }
+.coluna:first-child:hover::after, .coluna:last-child:hover::after,
+.coluna:first-child:focus-visible::after, .coluna:last-child:focus-visible::after { transform: none; }
+
+.so-leitor { /* visível só para leitores de tela */
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Telas grandes (ex.: 1920×1080 sem zoom): letras um pouco maiores para acompanhar o espaço. */
+@media (min-width: 1700px) and (min-height: 950px) {
+  :root:not([data-theme="dark"]) { --pico-font-size: 106.25%; }
+  .app { padding: 32px 40px 34px; }
+}

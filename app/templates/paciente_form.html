@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}Novo paciente{% endblock %}
+{% block titulo %}Novo paciente{% endblock %}
+{% block subtitulo %}Preencha os dados básicos. O histórico começa na primeira sessão.{% endblock %}
+
+{% macro campo_erro(nome) -%}
+  {%- if erros.get(nome) %}<small class="erro" id="erro-{{ nome }}">{{ erros[nome] }}</small>{% endif -%}
+{%- endmacro %}
+{% macro invalido(nome) -%}
+  {%- if erros.get(nome) %} aria-invalid="true" aria-describedby="erro-{{ nome }}"{% endif -%}
+{%- endmacro %}
+
+{% block conteudo %}
+<div class="grade grade-formulario">
+  <div class="coluna-tripla">
+  <section class="cartao formulario">
+    <form method="post" action="/pacientes" novalidate>
+      <label class="inteiro">Nome completo
+        <input name="nome" value="{{ dados.nome or '' }}" autocomplete="off" autofocus{{ invalido("nome") }}
+               hx-get="/pacientes/semelhantes" hx-trigger="input changed delay:300ms" hx-target="#semelhantes">
+        {{ campo_erro("nome") }}
+      </label>
+      <label>Data de nascimento
+        <input type="date" name="nascimento" id="nascimento" max="{{ hoje.isoformat() }}" value="{{ dados.nascimento or '' }}"{{ invalido("nascimento") }}>
+        {{ campo_erro("nascimento") }}
+      </label>
+      <label>Início do tratamento
+        <input type="date" name="data_inicio" max="{{ hoje.isoformat() }}" value="{{ dados.data_inicio or hoje.isoformat() }}"{{ invalido("data_inicio") }}>
+        {{ campo_erro("data_inicio") }}
+      </label>
+      <label>Contato
+        <input name="contato" value="{{ dados.contato or '' }}" placeholder="Telefone ou e-mail"{{ invalido("contato") }}>
+        {{ campo_erro("contato") }}
+      </label>
+      <label>Responsável <span class="suave" id="aviso-menor">(obrigatório para menores de 18 anos)</span>
+        <input name="responsavel" id="responsavel" value="{{ dados.responsavel or '' }}"{{ invalido("responsavel") }}>
+        {{ campo_erro("responsavel") }}
+      </label>
+      <footer class="acoes inteiro">
+        <a class="botao-contorno" href="/pacientes">Cancelar</a>
+        <button type="submit" class="botao-primario">Salvar paciente</button>
+      </footer>
+    </form>
+  </section>
+
+  <section class="cartao recentes-cadastros">
+    <header class="cartao-topo">
+      <div>
+        <h2>Cadastrados recentemente</h2>
+        <p class="rotulo">Para seguir direto para o registro das sessões</p>
+      </div>
+    </header>
+    {% if recentes %}
+    <ul class="lista rolagem">
+      {% for l in recentes %}
+      <li class="linha-cadastro">
+        <span class="avatar">{{ l.paciente.nome | iniciais }}</span>
+        <span><a class="nome" href="/pacientes/{{ l.paciente.id }}">{{ l.paciente.nome }}</a>
+          <small>Cadastrado em {{ l.paciente.criado_em | datahora }}</small></span>
+        <span class="pilula {% if l.total_sessoes %}pilula-petroleo{% else %}pilula-dourado{% endif %}">
+          {{ l.total_sessoes }} {% if l.total_sessoes == 1 %}sessão{% else %}sessões{% endif %}</span>
+        <a class="botao-contorno" href="/sessoes/nova?paciente_id={{ l.paciente.id }}">Registrar sessão</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="vazio">{{ icone("pacientes", 32) }}<p>Nenhum paciente cadastrado ainda.</p></div>
+    {% endif %}
+  </section>
+  </div>
+
+  <section class="cartao">
+    <header class="cartao-topo">
+      <div>
+        <h2>Nomes parecidos</h2>
+        <p class="rotulo">Confira se o paciente já está cadastrado</p>
+      </div>
+    </header>
+    {% if dados.nome %}
+    {#- Voltou com erro: busca os parecidos do nome já digitado assim que a tela abre. -#}
+    <div id="semelhantes" class="rolagem" hx-get="/pacientes/semelhantes?nome={{ dados.nome | urlencode }}" hx-trigger="load"></div>
+    {% else %}
+    <div id="semelhantes" class="rolagem">
+      {% with nome='', pacientes=[] %}{% include "parciais/semelhantes.html" %}{% endwith %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  // Destaca o campo "Responsável" quando a data de nascimento indica menor de idade.
+  const nascimento = document.getElementById("nascimento");
+  const responsavel = document.getElementById("responsavel");
+  const aviso = document.getElementById("aviso-menor");
+  function conferirIdade() {
+    const nasc = nascimento.value ? new Date(nascimento.value + "T00:00") : null;
+    const hoje = new Date();
+    let anos = nasc ? hoje.getFullYear() - nasc.getFullYear() : 99;
+    if (nasc && (hoje.getMonth() < nasc.getMonth() ||
+        (hoje.getMonth() === nasc.getMonth() && hoje.getDate() < nasc.getDate()))) anos--;
+    const menor = anos < 18;
+    responsavel.required = menor;
+    aviso.textContent = menor ? "(obrigatório: paciente menor de idade)" : "(obrigatório para menores de 18 anos)";
+    aviso.classList.toggle("destaque-texto", menor);
+  }
+  nascimento.addEventListener("change", conferirIdade);
+  conferirIdade();
+</script>
+{% endblock %}

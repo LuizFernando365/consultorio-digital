@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo %}Olá{% if nome_usuaria() %}, {{ nome_usuaria() }}{% endif %}!{% endblock %}
+{% block subtitulo %}Hoje é {{ hoje | data_extenso }}. Veja como estão seus atendimentos.{% endblock %}
+
+{% macro variacao(atual, anterior) -%}
+  {%- set mes_ant = MESES[(hoje.month - 2) % 12] | lower -%}
+  {%- set diferenca = atual - anterior -%}
+  <span class="pilula {% if diferenca > 0 %}pilula-petroleo{% elif diferenca < 0 %}pilula-dourado{% else %}pilula-neutra{% endif %}"
+        title="Comparado a 1–{{ resumo.dia_comparado }} de {{ mes_ant }}: {{ anterior }}">
+    {%- if diferenca > 0 %}+{% endif %}{{ diferenca }} vs 1–{{ resumo.dia_comparado }} {{ mes_ant[:3] }}.
+  </span>
+{%- endmacro %}
+
+{% block conteudo %}
+{% set mes_nome = MESES[hoje.month - 1] | lower %}
+<div class="grade grade-inicio">
+  <section class="cartao indicador">
+    <span class="indicador-icone">{{ icone("pacientes", 22) }}</span>
+    <div>
+      <p class="rotulo">Pacientes ativos</p>
+      <p class="valor">{{ resumo.pacientes_ativos }} <span class="pilula pilula-neutra">de {{ resumo.pacientes_total }}</span></p>
+    </div>
+  </section>
+
+  <section class="cartao indicador">
+    <span class="indicador-icone">{{ icone("calendario", 22) }}</span>
+    <div>
+      <p class="rotulo">Atendidos em {{ mes_nome }}</p>
+      <p class="valor">{{ resumo.atendidos_mes }} {{ variacao(resumo.atendidos_mes, resumo.atendidos_mes_anterior) }}</p>
+    </div>
+  </section>
+
+  <section class="cartao indicador">
+    <span class="indicador-icone">{{ icone("nova_sessao", 22) }}</span>
+    <div>
+      <p class="rotulo">Sessões em {{ mes_nome }}</p>
+      <p class="valor">{{ resumo.sessoes_mes }} {{ variacao(resumo.sessoes_mes, resumo.sessoes_mes_anterior) }}</p>
+    </div>
+  </section>
+
+  <a class="cartao destaque" href="/sessoes/nova">
+    <div>
+      <p class="valor-destaque">Registrar sessão</p>
+      <p class="rotulo">Atendimento de hoje ou ficha do papel</p>
+    </div>
+    <span class="destaque-seta">{{ icone("seta", 22) }}</span>
+  </a>
+
+  <div class="coluna-dupla">
+    <section class="cartao atencao">
+      <header class="cartao-topo">
+        <div>
+          <h2>Sem sessão há mais de 30 dias</h2>
+          <p class="rotulo">Pacientes ativos que podem precisar de contato</p>
+        </div>
+        <span class="pilula pilula-dourado">{{ sem_sessao | length }}</span>
+      </header>
+      {% if sem_sessao %}
+      <ul class="lista">
+        {% for item in sem_sessao[:3] %}
+        <li class="linha-atencao">
+          <span class="avatar">{{ item.paciente.nome | iniciais }}</span>
+          <a class="nome" href="/pacientes/{{ item.paciente.id }}">{{ item.paciente.nome }}</a>
+          <span class="suave">
+            {% if item.ultima %}Última: {{ item.ultima | data_br }}{% else %}Nunca teve sessão{% endif %}
+          </span>
+          <span class="pilula pilula-dourado">{% if item.dias %}há {{ item.dias }} dias{% else %}sem sessões{% endif %}</span>
+          <a class="botao-contorno" href="/sessoes/nova?paciente_id={{ item.paciente.id }}">Registrar</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if sem_sessao | length > 3 %}<p class="suave">e mais {{ sem_sessao | length - 3 }} paciente(s).</p>{% endif %}
+      {% else %}
+      <p class="tudo-certo">{{ icone("check", 20) }} Todos os pacientes ativos tiveram sessão nos últimos 30 dias.</p>
+      {% endif %}
+    </section>
+
+    {% set maior = por_semana | map(attribute="total") | max %}
+    {% set escala = maior if maior > 0 else 1 %}
+    <section class="cartao grafico">
+      <header class="cartao-topo">
+        <div>
+          <h2>Sessões por semana</h2>
+          <p class="rotulo">Últimas {{ por_semana | length }} semanas, de domingo a sábado</p>
+        </div>
+        <span class="legenda"><span><i class="marcador parcial"></i>Semana em andamento</span></span>
+      </header>
+      <div class="colunas" aria-hidden="true">
+        {% for sem in por_semana %}
+        {% set fim = sem.inicio + timedelta(days=6) %}
+        <div class="coluna" tabindex="0"
+             data-dica="{{ sem.inicio.strftime('%d/%m') }} a {{ fim.strftime('%d/%m') }}: {{ sem.total }} sessões{% if sem.atual %} (em andamento){% endif %}">
+          <div class="area">
+            <span class="barra{% if sem.atual %} parcial{% endif %}" style="height: {{ (sem.total / escala * 100) | round(1) }}%">
+              {%- if sem.atual or (sem.total == maior and maior > 0) %}<span class="valor-coluna">{{ sem.total }}</span>{% endif -%}
+            </span>
+          </div>
+          <span class="eixo">{% if sem.atual %}Esta semana{% else %}{{ sem.inicio.strftime('%d/%m') }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <table class="so-leitor">
+        <caption>Sessões por semana</caption>
+        <thead><tr><th>Semana</th><th>Sessões</th></tr></thead>
+        <tbody>
+          {% for sem in por_semana %}
+          <tr><td>{{ sem.inicio | data_br }} a {{ (sem.inicio + timedelta(days=6)) | data_br }}</td><td>{{ sem.total }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  {% include "parciais/agenda.html" %}
+</div>
+{% endblock %}

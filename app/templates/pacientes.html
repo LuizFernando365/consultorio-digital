@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}Pacientes{% endblock %}
+{% block titulo %}Pacientes{% endblock %}
+{% block subtitulo %}Cadastro completo, com a data da última sessão de cada um.{% endblock %}
+
+{% block conteudo %}
+<section class="cartao cartao-cheio">
+  <header class="cartao-topo">
+    <nav class="filtros" aria-label="Filtrar por status">
+      {% for valor, rotulo in [("ativo", "Ativos"), ("alta", "Alta"), ("arquivo", "Arquivo"), ("todos", "Todos")] %}
+      <a class="filtro{% if status == valor %} ativo{% endif %}" href="/pacientes?status={{ valor }}{% if busca %}&busca={{ busca | urlencode }}{% endif %}">{{ rotulo }}</a>
+      {% endfor %}
+    </nav>
+    {% if busca %}
+    <p class="suave">{{ linhas | length }} resultado(s) para “{{ busca }}” · <a href="/pacientes?status={{ status }}">limpar busca</a></p>
+    {% else %}
+    <p class="suave">{{ linhas | length }} paciente(s)</p>
+    {% endif %}
+    <a class="botao-primario" href="/pacientes/novo">{{ icone("mais", 18) }} Novo paciente</a>
+  </header>
+
+  {% if linhas %}
+  <div class="rolagem">
+    <table class="tabela">
+      <thead>
+        <tr><th>Paciente</th><th>Idade</th><th>Contato</th><th>Início</th><th>Última sessão</th><th>Sessões</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for l in linhas %}
+        {% set p = l.paciente %}
+        <tr>
+          <td>
+            <a class="pessoa" href="/pacientes/{{ p.id }}">
+              <span class="avatar">{{ p.nome | iniciais }}</span>
+              <span><strong>{{ p.nome }}</strong>{% if p.responsavel %}<small>Responsável: {{ p.responsavel }}</small>{% endif %}</span>
+            </a>
+          </td>
+          <td>{{ p.nascimento | idade }} anos</td>
+          <td>{{ p.contato }}</td>
+          <td>{{ p.data_inicio | data_br }}</td>
+          <td>{{ l.ultima | data_br }}</td>
+          <td>{{ l.total_sessoes }}</td>
+          <td><span class="pilula status-{{ p.status.value }}">{{ STATUS_ROTULO[p.status] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vazio">{{ icone("pacientes", 36) }}<p>Nenhum paciente encontrado com esse filtro.</p>
+    <a class="botao-contorno" href="/pacientes/novo">Cadastrar paciente</a></div>
+  {% endif %}
+</section>
+{% endblock %}
