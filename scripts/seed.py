@@ -16,43 +16,68 @@ from sqlmodel import Session, func, select
 from app import config
 from app.db import criar_engine
 from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente
+from app.servicos import idade
 
 
-def popular(sessao_db: Session, n_pacientes: int = 10, semente: int = 42) -> None:
-    """Cria n_pacientes fictícios, cada um com algumas sessões."""
+def _registro(dia: date, hora: int) -> datetime:
+    return datetime.combine(dia, time(hora)).astimezone()
+
+
+def popular(sessao_db: Session, n_pacientes: int = 36, semente: int = 42) -> None:
+    """Cria n_pacientes fictícios com histórico parecido com o real:
+    fichas antigas migradas do papel e, para a maioria dos ativos, sessões semanais recentes."""
     fake = Faker("pt_BR")
     Faker.seed(semente)
     aleatorio = random.Random(semente)
     hoje = date.today()
+    recente = hoje - timedelta(days=60)
 
     for _ in range(n_pacientes):
         nascimento = fake.date_of_birth(minimum_age=6, maximum_age=70)
-        menor = (hoje - nascimento).days < 18 * 365
         inicio = fake.date_between(start_date="-5y", end_date="-1m")
+        status = aleatorio.choices(list(StatusPaciente), weights=[7, 2, 1])[0]
         paciente = Paciente(
-            nome=fake.name(),
+            nome=f"{fake.first_name()} {fake.last_name()}",
             nascimento=nascimento,
-            contato=fake.cellphone_number(),
-            responsavel=fake.name() if menor else None,
+            contato=f"({aleatorio.randint(11, 99)}) 9{aleatorio.randint(1000, 9999)}-{aleatorio.randint(1000, 9999)}",
+            responsavel=f"{fake.first_name()} {fake.last_name()}" if idade(nascimento, hoje) < 18 else None,
             data_inicio=inicio,
-            status=aleatorio.choices(list(StatusPaciente), weights=[7, 2, 1])[0],
+            status=status,
         )
         sessao_db.add(paciente)
         sessao_db.flush()  # gera o id do paciente
 
-        # Sessões antigas simulam fichas migradas do papel.
-        for _ in range(aleatorio.randint(1, 6)):
-            data_sessao = fake.date_between(start_date=inicio, end_date=hoje)
-            migrado = data_sessao < hoje - timedelta(days=365)
-            sessao_db.add(
-                Sessao(
-                    paciente_id=paciente.id,
-                    data_sessao=data_sessao,
-                    data_registro=datetime.combine(hoje if migrado else data_sessao, time(9 if migrado else 18)).astimezone(),
-                    origem=OrigemSessao.MIGRADO_PAPEL if migrado else OrigemSessao.ATENDIMENTO,
-                    observacao=fake.paragraph(nb_sentences=5),
+        # Histórico antigo: com mais de 1 ano vira "migrado do papel".
+        if inicio < recente:
+            for _ in range(aleatorio.randint(1, 5)):
+                dia = fake.date_between(start_date=inicio, end_date=recente)
+                migrado = dia < hoje - timedelta(days=365)
+                sessao_db.add(
+                    Sessao(
+                        paciente_id=paciente.id,
+                        data_sessao=dia,
+                        data_registro=_registro(hoje, 9) if migrado else _registro(dia, aleatorio.randint(8, 19)),
+                        origem=OrigemSessao.MIGRADO_PAPEL if migrado else OrigemSessao.ATENDIMENTO,
+                        observacao=fake.paragraph(nb_sentences=5),
+                    )
                 )
-            )
+
+        # Rotina semanal nos últimos 2 meses para a maioria dos ativos, sempre no mesmo dia útil.
+        if status == StatusPaciente.ATIVO and aleatorio.random() < 0.75:
+            comeco = max(recente, inicio)
+            dia_util = aleatorio.randint(0, 4)  # segunda (0) a sexta (4)
+            dia = comeco + timedelta(days=(dia_util - comeco.weekday()) % 7)
+            while dia <= hoje:
+                if aleatorio.random() < 0.85:  # às vezes o paciente falta
+                    sessao_db.add(
+                        Sessao(
+                            paciente_id=paciente.id,
+                            data_sessao=dia,
+                            data_registro=_registro(dia, aleatorio.randint(8, 19)),
+                            observacao=fake.paragraph(nb_sentences=5),
+                        )
+                    )
+                dia += timedelta(days=7)
     sessao_db.commit()
 
 
