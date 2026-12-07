@@ -1,5 +1,7 @@
 """Conexão com o banco SQLite criptografado (SQLCipher)."""
 
+from collections.abc import Iterator
+from functools import lru_cache
 from pathlib import Path
 
 from sqlalchemy import URL, Engine, event
@@ -28,3 +30,15 @@ def criar_engine(caminho: Path | None = None, chave: str | None = None) -> Engin
 
 def abrir_sessao(engine: Engine) -> Session:
     return Session(engine)
+
+
+@lru_cache
+def engine_padrao() -> Engine:
+    """Engine do banco real, criado uma única vez."""
+    return criar_engine()
+
+
+def obter_sessao() -> Iterator[Session]:
+    """Dependência do FastAPI: uma sessão de banco por requisição (os testes substituem)."""
+    with Session(engine_padrao()) as sessao:
+        yield sessao

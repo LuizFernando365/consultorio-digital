@@ -37,3 +37,8 @@ def chave_db() -> str:
 
 def ambiente() -> str:
     return os.environ.get("CONSULTORIO_AMBIENTE", "producao")
+
+
+def nome_usuaria() -> str:
+    """Nome exibido na saudação ("Olá, Fulana!"). Vazio mostra só "Olá!"."""
+    return os.environ.get("CONSULTORIO_NOME_USUARIA", "").strip()
