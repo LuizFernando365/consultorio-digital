@@ -1,4 +1,4 @@
-"""Tabelas do banco. Fase 1: Paciente e Sessao."""
+"""Tabelas do banco. Fase 1: Usuaria, Paciente e Sessao."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -20,6 +20,16 @@ class StatusPaciente(str, Enum):
 class OrigemSessao(str, Enum):
     ATENDIMENTO = "atendimento"
     MIGRADO_PAPEL = "migrado_papel"
+
+
+class Usuaria(SQLModel, table=True):
+    """Quem usa o sistema (uma só pessoa). Criada no primeiro acesso."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    nome: str
+    # Hash Argon2 da senha. A senha em si nunca é guardada (ver ADR 0004).
+    senha_hash: str
+    criado_em: datetime = Field(default_factory=agora)
 
 
 class Paciente(SQLModel, table=True):
