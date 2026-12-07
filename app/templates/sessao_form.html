@@ -31,13 +31,27 @@
         {{ campo_erro("data_sessao") }}
       </label>
 
-      <fieldset class="segmentado inteiro">
+      <fieldset class="segmentado duplo">
         <legend>Origem</legend>
         {% for valor, rotulo, ico in [("atendimento", "Atendimento", "nova_sessao"), ("migrado_papel", "Migrado do papel", "papel")] %}
         <label><input type="radio" name="origem" value="{{ valor }}"{% if dados.origem == valor %} checked{% endif %}>
           <span>{{ icone(ico, 18) }} {{ rotulo }}</span></label>
         {% endfor %}
       </fieldset>
+
+      <div class="campo-valor">
+        <label for="valor">Valor da sessão</label>
+        <div class="com-prefixo">
+          <span aria-hidden="true">R$</span>
+          <input id="valor" name="valor" inputmode="decimal" autocomplete="off" placeholder="0,00"
+                 value="{{ dados.valor or '' }}"{{ invalido("valor") }}>
+        </div>
+        {{ campo_erro("valor") }}
+        <label class="interruptor">
+          <input type="checkbox" role="switch" name="pagamento" value="pago"{% if dados.pagamento == "pago" %} checked{% endif %}>
+          Já foi pago
+        </label>
+      </div>
 
       <div class="inteiro observacao-campo">
         <div class="observacao-topo">

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% set nome_mes = MESES[relatorio.mes.month - 1] ~ " de " ~ relatorio.mes.year %}
+{% block titulo_aba %}Relatório de {{ nome_mes | lower }}{% endblock %}
+{% block titulo %}Relatório mensal{% endblock %}
+{% block subtitulo %}Pacientes atendidos no mês, quantas sessões fizeram e quanto pagaram.{% endblock %}
+
+{% block conteudo %}
+<div class="grade grade-relatorio">
+  <section class="cartao relatorio">
+    <header class="cartao-topo relatorio-topo">
+      <nav class="navegar-mes" aria-label="Escolher o mês">
+        <a class="circulo" href="/relatorios/mensal?mes={{ mes_anterior.strftime('%Y-%m') }}"
+           aria-label="Mês anterior">{{ icone("esquerda", 18) }}</a>
+        <h2>{{ nome_mes }}</h2>
+        {% if not e_mes_atual %}
+        <a class="circulo" href="/relatorios/mensal?mes={{ mes_seguinte.strftime('%Y-%m') }}"
+           aria-label="Mês seguinte">{{ icone("direita", 18) }}</a>
+        {% endif %}
+      </nav>
+      <button type="button" class="botao-contorno so-tela" onclick="window.print()">{{ icone("imprimir", 16) }} Imprimir ou salvar PDF</button>
+    </header>
+
+    {% if relatorio.linhas %}
+    <div class="tabela-rolagem">
+      <table class="tabela-relatorio">
+        <thead>
+          <tr>
+            <th scope="col">Paciente</th>
+            <th scope="col" class="numero">Sessões no mês</th>
+            <th scope="col" class="numero">Valor pago</th>
+            <th scope="col" class="numero">A receber</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for linha in relatorio.linhas %}
+          <tr>
+            <th scope="row"><a href="/pacientes/{{ linha.paciente.id }}">{{ linha.paciente.nome }}</a></th>
+            <td class="numero">{{ linha.sessoes }} {{ "sessão" if linha.sessoes == 1 else "sessões" }}</td>
+            <td class="numero">{{ linha.pago | reais }}</td>
+            <td class="numero{% if linha.a_receber %} pendente{% endif %}">{{ linha.a_receber | reais if linha.a_receber else "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total · {{ relatorio.linhas | length }} paciente{{ "s" if relatorio.linhas | length != 1 }}</th>
+            <td class="numero">{{ relatorio.total_sessoes }} {{ "sessão" if relatorio.total_sessoes == 1 else "sessões" }}</td>
+            <td class="numero">{{ relatorio.total_pago | reais }}</td>
+            <td class="numero">{{ relatorio.total_a_receber | reais if relatorio.total_a_receber else "—" }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="suave nota-relatorio">O mês de cada sessão é o da data da sessão. "Valor pago" soma só as sessões marcadas como pagas.</p>
+    {% else %}
+    <div class="vazio">{{ icone("relatorio", 36) }}<p>Nenhuma sessão em {{ nome_mes | lower }}.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="cartao a-receber so-tela">
+    <header class="cartao-topo">
+      <div>
+        <h2>A receber</h2>
+        <p class="rotulo">Sessões de {{ MESES[relatorio.mes.month - 1] | lower }} ainda pendentes</p>
+      </div>
+      <span class="pilula pilula-dourado">{{ relatorio.pendentes | length }}</span>
+    </header>
+    {% set voltar = "/relatorios/mensal?mes=" ~ relatorio.mes.strftime("%Y-%m") %}
+    <ul class="lista lista-pendentes rolagem">
+      {% for paciente, s in relatorio.pendentes %}
+      <li>
+        <div>
+          <strong>{{ paciente.nome }}</strong>
+          <span class="suave">{{ s.data_sessao | data_br }} · {{ s.valor_centavos | reais }}</span>
+        </div>
+        <form method="post" action="/sessoes/{{ s.id }}/pagamento">
+          <input type="hidden" name="acao" value="pagar">
+          <input type="hidden" name="voltar" value="{{ voltar }}">
+          <button type="submit" class="botao-pagar" aria-label="Marcar como paga a sessão de {{ paciente.nome }} em {{ s.data_sessao | data_br }}">{{ icone("check", 16) }} Pago</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if not relatorio.total_a_receber %}
+    <p class="tudo-certo">{{ icone("check", 20) }} Nada pendente neste mês.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -31,13 +31,15 @@
     </div>
   </section>
 
-  <section class="cartao indicador">
-    <span class="indicador-icone">{{ icone("nova_sessao", 22) }}</span>
+  <a class="cartao indicador indicador-link" href="/relatorios/mensal" title="Abrir o relatório de {{ mes_nome }}">
+    <span class="indicador-icone">{{ icone("dinheiro", 22) }}</span>
     <div>
-      <p class="rotulo">Sessões em {{ mes_nome }}</p>
-      <p class="valor">{{ resumo.sessoes_mes }} {{ variacao(resumo.sessoes_mes, resumo.sessoes_mes_anterior) }}</p>
+      <p class="rotulo">Ganhos em {{ mes_nome }}</p>
+      <p class="valor">{{ ganhos.recebido | reais }}
+        {%- if ganhos.a_receber %} <span class="pilula pilula-dourado"
+          title="{{ ganhos.sessoes_pendentes }} sessão(ões) de {{ mes_nome }} ainda pendente(s)">+ {{ ganhos.a_receber | reais }} a receber</span>{% endif %}</p>
     </div>
-  </section>
+  </a>
 
   <a class="cartao destaque" href="/sessoes/nova">
     <div>

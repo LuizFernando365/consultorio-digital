@@ -13,9 +13,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import acesso, anexos, backup, config, ditado, migracao, servicos
+from app import acesso, anexos, backup, config, ditado, financeiro, migracao, servicos
 from app.db import engine_padrao, obter_sessao
-from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
+from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, StatusPagamento, Usuaria
 
 PASTA = Path(__file__).parent
 
@@ -66,6 +66,8 @@ telas.env.filters.update(
     iniciais=iniciais,
     idade=lambda nascimento: servicos.idade(nascimento, date.today()),
     tamanho=anexos.tamanho_legivel,
+    reais=financeiro.reais,
+    valor_campo=financeiro.valor_para_campo,
 )
 telas.env.globals.update(
     MESES=servicos.MESES,
@@ -76,6 +78,7 @@ telas.env.globals.update(
     StatusPaciente=StatusPaciente,
     timedelta=timedelta,
     OrigemSessao=OrigemSessao,
+    StatusPagamento=StatusPagamento,
 )
 
 
@@ -253,6 +256,7 @@ def inicio(request: Request, s: Banco):
         "inicio.html",
         pagina="inicio",
         resumo=servicos.resumo(s, hoje),
+        ganhos=financeiro.ganhos_do_mes(s, hoje),
         sem_sessao=servicos.ativos_sem_sessao(s, hoje, limite=1000),
         por_semana=servicos.sessoes_por_semana(s, hoje),
         **_contexto_agenda(s, hoje.replace(day=1), hoje),
@@ -442,8 +446,20 @@ def abrir_anexo(s: Banco, anexo_id: int):
 @app.get("/sessoes/nova", response_class=HTMLResponse)
 def nova_sessao(request: Request, s: Banco, paciente_id: int | None = None, data: str = ""):
     request.app.state.transcritor.preaquecer_em_segundo_plano()
-    dados = {"paciente_id": paciente_id, "data_sessao": data or date.today().isoformat(), "origem": "atendimento"}
+    dados = {"paciente_id": paciente_id, "data_sessao": data or date.today().isoformat(), "origem": "atendimento",
+             "pagamento": "pendente", "valor": financeiro.valor_para_campo(_ultimo_valor(s, paciente_id))}
     return _tela_sessao(request, s, dados, {})
+
+
+def _ultimo_valor(s: Session, paciente_id: int | None) -> int | None:
+    """Valor da última sessão com valor do paciente, para já vir preenchido."""
+    if not paciente_id:
+        return None
+    return s.exec(
+        select(Sessao.valor_centavos)
+        .where(Sessao.paciente_id == paciente_id, Sessao.valor_centavos.is_not(None))
+        .order_by(Sessao.data_sessao.desc(), Sessao.id.desc())
+    ).first()
 
 
 def _tela_sessao(request: Request, s: Session, dados: dict, erros: dict, status_code: int = 200) -> HTMLResponse:
@@ -477,18 +493,92 @@ def criar_sessao(
     data_sessao: Annotated[str, Form()] = "",
     origem: Annotated[str, Form()] = "atendimento",
     observacao: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+    pagamento: Annotated[str, Form()] = "pendente",
 ):
     paciente = s.get(Paciente, int(paciente_id)) if paciente_id.isdigit() else None
     data_ = ler_data(data_sessao)
     erros = servicos.validar_sessao(paciente, data_, observacao, date.today())
     origem_ = OrigemSessao(origem) if origem in {e.value for e in OrigemSessao} else OrigemSessao.ATENDIMENTO
+    pagamento_ = StatusPagamento.PAGO if pagamento == "pago" else StatusPagamento.PENDENTE
+    try:
+        centavos = financeiro.ler_valor(valor)
+    except ValueError as erro:
+        centavos, erros["valor"] = None, str(erro)
+    if pagamento_ == StatusPagamento.PAGO and centavos is None and "valor" not in erros:
+        erros["valor"] = "Para marcar como pago, informe o valor da sessão."
     if erros:
         dados = dict(paciente_id=paciente.id if paciente else None, data_sessao=data_sessao,
-                     origem=origem_.value, observacao=observacao)
+                     origem=origem_.value, observacao=observacao, valor=valor, pagamento=pagamento_.value)
         return _tela_sessao(request, s, dados, erros, 422)
-    s.add(Sessao(paciente_id=paciente.id, data_sessao=data_, origem=origem_, observacao=observacao.strip()))
+    s.add(Sessao(
+        paciente_id=paciente.id, data_sessao=data_, origem=origem_, observacao=observacao.strip(),
+        valor_centavos=centavos, pagamento=pagamento_,
+        pago_em=financeiro.agora() if pagamento_ == StatusPagamento.PAGO else None,
+    ))
     s.commit()
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=sessao", status_code=303)
+
+
+# ---------- pagamento e relatório (ADR 0010) ----------
+
+def _voltar(voltar: str, sessao: Sessao) -> RedirectResponse:
+    """Volta para a tela de onde veio. Só aceita páginas do próprio sistema ("/..."), nunca outro site."""
+    seguro = voltar.startswith("/") and not voltar.startswith(("//", "/\\"))
+    return RedirectResponse(voltar if seguro else f"/pacientes/{sessao.paciente_id}", status_code=303)
+
+
+@app.post("/sessoes/{sessao_id}/pagamento")
+def mudar_pagamento(
+    s: Banco,
+    sessao_id: int,
+    acao: Annotated[str, Form()] = "",
+    voltar: Annotated[str, Form()] = "",
+):
+    sessao = s.get(Sessao, sessao_id)
+    if sessao is None:
+        raise HTTPException(404, "Sessão não encontrada.")
+    if acao == "pagar":
+        if sessao.valor_centavos is None:
+            raise HTTPException(422, "Sessão sem valor não pode ser marcada como paga.")
+        financeiro.marcar_pago(s, sessao)
+    elif acao == "desfazer":
+        financeiro.desfazer_pagamento(s, sessao)
+    else:
+        raise HTTPException(422, "Ação desconhecida.")
+    return _voltar(voltar, sessao)
+
+
+@app.post("/sessoes/{sessao_id}/valor")
+def definir_valor(s: Banco, sessao_id: int, valor: Annotated[str, Form()] = "", voltar: Annotated[str, Form()] = ""):
+    """Para sessões antigas ou sem valor: informar o valor depois. Só enquanto pendente."""
+    sessao = s.get(Sessao, sessao_id)
+    if sessao is None:
+        raise HTTPException(404, "Sessão não encontrada.")
+    if sessao.pagamento == StatusPagamento.PAGO:
+        raise HTTPException(422, "Sessão já paga: desfaça o pagamento antes de mudar o valor.")
+    try:
+        sessao.valor_centavos = financeiro.ler_valor(valor)
+    except ValueError as erro:
+        raise HTTPException(422, str(erro)) from None
+    s.add(sessao)
+    s.commit()
+    return _voltar(voltar, sessao)
+
+
+@app.get("/relatorios/mensal", response_class=HTMLResponse)
+def relatorio_mensal(request: Request, s: Banco, mes: str | None = None):
+    hoje = date.today()
+    inicio = ler_mes(mes, hoje)
+    return tela(
+        request,
+        "relatorio.html",
+        pagina="relatorio",
+        relatorio=financeiro.relatorio_mensal(s, inicio),
+        mes_anterior=servicos.mes_anterior(inicio),
+        mes_seguinte=servicos.mes_seguinte(inicio),
+        e_mes_atual=inicio == hoje.replace(day=1),
+    )
 
 
 # ---------- ditado (ADR 0006) ----------

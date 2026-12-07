@@ -13,7 +13,7 @@ from sqlmodel import Session, func, select
 
 from app import config, migracao
 from app.db import criar_engine
-from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente
+from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente, StatusPagamento
 from app.servicos import idade
 
 
@@ -65,14 +65,21 @@ def popular(sessao_db: Session, n_pacientes: int = 36, semente: int = 42) -> Non
             comeco = max(recente, inicio)
             dia_util = aleatorio.randint(0, 4)  # segunda (0) a sexta (4)
             dia = comeco + timedelta(days=(dia_util - comeco.weekday()) % 7)
+            valor = aleatorio.choice([12000, 15000, 18000, 20000])  # cada paciente tem seu preço
             while dia <= hoje:
                 if aleatorio.random() < 0.85:  # às vezes o paciente falta
+                    # Sessões antigas quase sempre já foram pagas; as das últimas 2 semanas, nem sempre.
+                    pago = aleatorio.random() < (0.95 if (hoje - dia).days > 14 else 0.55)
+                    registro = _registro(dia, aleatorio.randint(8, 19))
                     sessao_db.add(
                         Sessao(
                             paciente_id=paciente.id,
                             data_sessao=dia,
-                            data_registro=_registro(dia, aleatorio.randint(8, 19)),
+                            data_registro=registro,
                             observacao=fake.paragraph(nb_sentences=5),
+                            valor_centavos=valor,
+                            pagamento=StatusPagamento.PAGO if pago else StatusPagamento.PENDENTE,
+                            pago_em=registro if pago else None,
                         )
                     )
                 dia += timedelta(days=7)

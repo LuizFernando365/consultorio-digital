@@ -46,7 +46,7 @@
     {% if sessoes %}
     <ol class="linha-tempo rolagem">
       {% for s in sessoes %}
-      <li>
+      <li id="sessao-{{ s.id }}">
         <div class="data-bloco">
           <strong>{{ s.data_sessao.day }}</strong>
           <span>{{ MESES[s.data_sessao.month - 1][:3] }} {{ s.data_sessao.year }}</span>
@@ -57,6 +57,7 @@
             <span class="suave">registrada em {{ s.data_registro | datahora }}</span>
           </p>
           <p class="observacao">{{ s.observacao }}</p>
+          {% include "parciais/pagamento_sessao.html" %}
           {% if anexos_por_sessao.get(s.id) %}
           <p class="anexos-da-sessao">
             {% for a in anexos_por_sessao[s.id] %}

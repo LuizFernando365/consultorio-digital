@@ -1,0 +1,33 @@
+{#- Linha de pagamento de uma sessão (ADR 0010). Espera: s (Sessao) e voltar (URL desta tela). -#}
+{% from "icones.html" import icone %}
+{% set voltar = voltar | default("/pacientes/" ~ s.paciente_id ~ "#sessao-" ~ s.id) %}
+<div class="pagamento-linha">
+  {% if s.valor_centavos is none %}
+  <form method="post" action="/sessoes/{{ s.id }}/valor" class="form-valor">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
+    <span class="suave">Sem valor</span>
+    <span class="com-prefixo"><span aria-hidden="true">R$</span>
+      <input name="valor" inputmode="decimal" placeholder="0,00" required aria-label="Valor da sessão de {{ s.data_sessao | data_br }}"></span>
+    <button type="submit" class="botao-contorno">Salvar valor</button>
+  </form>
+  {% else %}
+  <strong class="valor-sessao">{{ s.valor_centavos | reais }}</strong>
+  {% if s.pagamento == StatusPagamento.PAGO %}
+  <span class="pilula pilula-petroleo">{{ icone("check", 14) }} Pago{% if s.pago_em %} em {{ s.pago_em.astimezone() | data_br }}{% endif %}</span>
+  <form method="post" action="/sessoes/{{ s.id }}/pagamento"
+        data-confirmar="Voltar esta sessão para pendente? O valor sai dos ganhos do mês."
+        onsubmit="return confirm(this.dataset.confirmar)">
+    <input type="hidden" name="acao" value="desfazer">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
+    <button type="submit" class="botao-texto">Desfazer</button>
+  </form>
+  {% else %}
+  <span class="pilula pilula-dourado">{{ icone("relogio", 14) }} Pendente</span>
+  <form method="post" action="/sessoes/{{ s.id }}/pagamento">
+    <input type="hidden" name="acao" value="pagar">
+    <input type="hidden" name="voltar" value="{{ voltar }}">
+    <button type="submit" class="botao-pagar">{{ icone("check", 16) }} Marcar como pago</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>

@@ -1,4 +1,4 @@
-"""Tabelas do banco. Fase 1: Usuaria, RegistroAcesso, Paciente, Sessao e Anexo."""
+"""Tabelas do banco: Usuaria, RegistroAcesso, RegistroBackup, Paciente, Sessao (com pagamento) e Anexo."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -20,6 +20,11 @@ class StatusPaciente(str, Enum):
 class OrigemSessao(str, Enum):
     ATENDIMENTO = "atendimento"
     MIGRADO_PAPEL = "migrado_papel"
+
+
+class StatusPagamento(str, Enum):
+    PENDENTE = "pendente"
+    PAGO = "pago"
 
 
 class EventoAcesso(str, Enum):
@@ -85,6 +90,11 @@ class Sessao(SQLModel, table=True):
     observacao: str
     # Texto nunca é sobrescrito: uma correção é uma nova Sessao apontando para a original.
     corrige_sessao_id: int | None = Field(default=None, foreign_key="sessao.id")
+    # Pagamento (ADR 0010). Valor em centavos inteiros: dinheiro em float erra centavos.
+    # Ao contrário do texto, o pagamento pode mudar: pendente -> pago (e desfazer, se marcou errado).
+    valor_centavos: int | None = None
+    pagamento: StatusPagamento = StatusPagamento.PENDENTE
+    pago_em: datetime | None = None
 
 
 class Anexo(SQLModel, table=True):
