@@ -40,6 +40,10 @@ htmlcov/
 build/
 dist/
 *.spec
+!empacotamento/consultorio.spec
+
+# Log do executável (fica ao lado do .exe)
+logs/
 
 # ==== MODELOS DE IA (arquivos grandes) ====
 modelos/

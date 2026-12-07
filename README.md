@@ -13,6 +13,26 @@ copy .env.exemplo .env          # e troque a chave
 .venv\Scripts\uvicorn app.main:app   # abre em http://localhost:8000
 ```
 
+Para abrir como a terapeuta vai abrir, sem terminal: `.venv\Scripts\python -m app.ferramentas criar-atalho`
+cria o atalho "Consultório Digital" na área de trabalho.
+
+## Executável (para o notebook da terapeuta)
+
+```powershell
+.venv\Scripts\python -m PyInstaller empacotamento\consultorio.spec --noconfirm
+```
+
+Gera `dist\ConsultorioDigital\` (cerca de 300 MB), que funciona sem Python instalado (ADR 0015):
+
+- `Consultorio.exe` abre o sistema sem janela e abre o navegador. Se já estiver aberto, só abre o navegador.
+- `Ferramentas.exe` tem um menu: criar o atalho, fazer, agendar e conferir backup, redefinir a senha
+  e baixar o modelo do ditado.
+- `.env`, `dados\`, `modelos\`, `backups\` e `logs\` ficam ao lado dos dois `.exe`.
+
+Passo a passo da instalação em [docs/instalacao.md](docs/instalacao.md).
+
+## Senha
+
 No primeiro acesso o sistema pede um nome e uma senha (mínimo 8 caracteres).
 Depois disso, toda tela exige essa senha, e o sistema fecha sozinho após
 15 minutos sem uso (ajustável em `CONSULTORIO_MINUTOS_INATIVIDADE`).
@@ -22,6 +42,8 @@ Depois disso, toda tela exige essa senha, e o sistema fecha sozinho após
 ```powershell
 .venv\Scripts\python -m scripts.redefinir_senha
 ```
+
+No executável, é a opção "Redefinir a senha" do `Ferramentas.exe`.
 
 Os prontuários não são afetados, e a redefinição fica registrada no log de acesso
 (ícone de escudo no menu).

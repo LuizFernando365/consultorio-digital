@@ -35,9 +35,22 @@ estes itens impedem que alguém leia os arquivos. Faça tudo **antes** de cadast
   `C:\ConsultorioDigital`.
 
 ## Sistema
+O sistema vai como a pasta `ConsultorioDigital` gerada pelo PyInstaller (README, seção "Executável";
+ADR 0015). Ela não precisa de Python instalado. Leve a pasta num pendrive.
+
 - [ ] Microsoft Visual C++ Redistributable instalado (motor do ditado, ADR 0006)
-- [ ] Sistema instalado e `.env` criado com uma `CONSULTORIO_CHAVE_DB` nova e forte (nunca a do desenvolvimento)
-- [ ] Modelo do ditado em `modelos/whisper-small` e botão "Ditar" testado com o microfone dela
+- [ ] Pasta copiada para `C:\ConsultorioDigital` (fora do OneDrive), com `Consultorio.exe` e `Ferramentas.exe`
+- [ ] `.env` criado **ao lado dos dois .exe**, a partir do `.env.exemplo`, com uma `CONSULTORIO_CHAVE_DB`
+      nova e forte (nunca a do desenvolvimento)
+- [ ] Modelo do ditado em `C:\ConsultorioDigital\modelos\whisper-small` (copiar do pendrive ou
+      `Ferramentas.exe` → "Baixar o modelo do ditado")
+- [ ] `Ferramentas.exe` → "Criar o atalho na área de trabalho". O atalho **Consultório Digital** aparece
+      com o símbolo da marca
+- [ ] Dois cliques no atalho abrem o navegador na tela de primeiro acesso. Se a Segurança do Windows
+      bloquear o `.exe` (ele não tem assinatura digital), liberar a pasta `C:\ConsultorioDigital`
+- [ ] Clicar no atalho de novo com o sistema aberto só abre outra aba (não dá erro)
+- [ ] Reiniciar o notebook e abrir pelo atalho: tudo continua lá
+- [ ] Botão "Ditar" testado com o microfone dela
 - [ ] Ollama e o modelo `gemma3:4b` instalados (passo a passo em [preparo.md](preparo.md)), e a área
       "Preparação da sessão" mostra o botão **Preparar agora**. São cerca de 5,4 GB de download:
       leve o instalador do Ollama num pendrive se a internet dela for lenta.
@@ -45,8 +58,10 @@ estes itens impedem que alguém leia os arquivos. Faça tudo **antes** de cadast
 
 ## ⚠️ Backup no Google Drive (passo a passo em [backup.md](backup.md))
 - [ ] ⚠️ **Google Drive conectado** com a conta dela (remotos `gdrive` e `consultorio-crypt`)
-- [ ] ⚠️ `python -m scripts.backup` respondeu "Backup feito", e a pasta `ConsultorioBackup` aparece no Drive
-- [ ] ⚠️ Tarefa agendada criada (`python -m scripts.agendar_backup`) e visível no Agendador de Tarefas
+- [ ] ⚠️ `Ferramentas.exe` → "Fazer um backup agora" respondeu "Backup feito", e a pasta
+      `ConsultorioBackup` aparece no Drive
+- [ ] ⚠️ `Ferramentas.exe` → "Agendar o backup diário" e a tarefa aparece no Agendador de Tarefas,
+      chamando `Consultorio.exe --backup`
 - [ ] ⚠️ O aviso "Sem backup" sumiu do cabeçalho do sistema
 
 ## ⚠️ Kit de emergência funcionando
@@ -64,10 +79,12 @@ Não basta anotar: é preciso **provar que o que está no papel abre o backup**,
   erro querem dizer que o papel está errado: anote de novo.
 - [ ] ⚠️ **Teste da chave do papel:** baixar uma cópia e abri-la com a chave **digitada do papel**:
   ```powershell
+  cd C:\ConsultorioDigital
   rclone copy teste-kit:<arquivo>.db backups\teste-kit\
   $env:CONSULTORIO_CHAVE_DB = "<CHAVE DO PAPEL>"
-  .venv\Scripts\python -m scripts.verificar_backup backups\teste-kit\<arquivo>.db
+  .\Ferramentas.exe verificar-backup backups\teste-kit\<arquivo>.db
   ```
+  A chave digitada nessa janela vale mais que a do `.env`: o teste usa mesmo a do papel.
   O esperado é `Cópia OK: …`.
 - [ ] Limpar o teste: `rclone config delete teste-kit`, apagar `backups\teste-kit\` e fechar o PowerShell
       (a chave digitada fica só naquela janela).

@@ -1,6 +1,7 @@
 """Backup (Fase 2, ADR 0008): cópia criptografada, envio com rclone crypt e aviso de 2 dias."""
 
 import subprocess
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -174,7 +175,8 @@ def test_aviso_exige_login(cliente_anonimo):
 # ---------- tarefa agendada ----------
 
 def test_comando_da_tarefa_agendada():
-    comando = agendar_backup.comando_powershell(Path(r"C:\app\.venv\Scripts\pythonw.exe"), Path(r"C:\app"), "13:00")
+    comando = agendar_backup.comando_powershell(
+        Path(r"C:\app\.venv\Scripts\pythonw.exe"), "-m scripts.backup", Path(r"C:\app"), "13:00")
     assert r"-Execute 'C:\app\.venv\Scripts\pythonw.exe'" in comando
     assert "-Argument '-m scripts.backup'" in comando
     assert r"-WorkingDirectory 'C:\app'" in comando
@@ -184,8 +186,18 @@ def test_comando_da_tarefa_agendada():
 
 
 def test_caminho_com_apostrofo_nao_quebra_o_comando():
-    comando = agendar_backup.comando_powershell(Path(r"C:\Users\d'Ana\app\pythonw.exe"), Path(r"C:\Users\d'Ana\app"))
+    comando = agendar_backup.comando_powershell(
+        Path(r"C:\Users\d'Ana\app\pythonw.exe"), "-m scripts.backup", Path(r"C:\Users\d'Ana\app"))
     assert r"'C:\Users\d''Ana\app\pythonw.exe'" in comando
+
+
+def test_no_executavel_a_tarefa_chama_o_consultorio_exe(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    programa, argumento = agendar_backup.programa_da_tarefa()
+    assert programa == config.RAIZ / "Consultorio.exe"
+    assert argumento == "--backup"
+    comando = agendar_backup.comando_powershell(programa, argumento, config.RAIZ)
+    assert "-Argument '--backup'" in comando
 
 
 # ---------- rclone de verdade, com um remoto crypt numa pasta local ----------

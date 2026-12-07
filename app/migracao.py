@@ -18,7 +18,7 @@ from app.models import agora
 
 
 def _config_alembic() -> Config:
-    return Config(str(config.RAIZ / "alembic.ini"))
+    return Config(str(config.RECURSOS / "alembic.ini"))
 
 
 def versao_do_banco(engine: Engine) -> str | None:

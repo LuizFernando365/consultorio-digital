@@ -1,9 +1,19 @@
 """Configurações do sistema, lidas de variáveis de ambiente ou do arquivo .env."""
 
 import os
+import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent.parent
+
+def _pastas() -> tuple[Path, Path]:
+    """(dados, arquivos do programa). No executável (ADR 0015), os dados ficam ao lado do .exe."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent, Path(sys._MEIPASS)
+    raiz = Path(__file__).resolve().parent.parent
+    return raiz, raiz
+
+
+RAIZ, RECURSOS = _pastas()
 
 
 def _carregar_env() -> None:
@@ -33,6 +43,14 @@ def chave_db() -> str:
             "CONSULTORIO_CHAVE_DB não definida. Copie .env.exemplo para .env e defina a chave."
         )
     return chave
+
+
+def porta() -> int:
+    """Porta do servidor no próprio computador (http://127.0.0.1:porta)."""
+    try:
+        return int(os.environ.get("CONSULTORIO_PORTA", "8000"))
+    except ValueError:
+        return 8000
 
 
 def ambiente() -> str:

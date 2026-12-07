@@ -77,6 +77,8 @@ Na pasta do sistema:
 .venv\Scripts\python -m scripts.backup
 ```
 
+No notebook dela, com o executável (ADR 0015): `Ferramentas.exe` → "Fazer um backup agora".
+
 O esperado é `Backup feito: consultorio-AAAA-MM-DD_HHMMSS.db`. No Google Drive vai aparecer a pasta
 `ConsultorioBackup` com um arquivo de nome embaralhado. Isso é o certo.
 Na tela do sistema, o aviso "Sem backup" some.
@@ -86,6 +88,8 @@ Na tela do sistema, o aviso "Sem backup" some.
 ```powershell
 .venv\Scripts\python -m scripts.agendar_backup
 ```
+
+No executável: `Ferramentas.exe` → "Agendar o backup diário". A tarefa chama `Consultorio.exe --backup`.
 
 Isso cria a tarefa "Consultorio Digital - Backup", que roda todo dia às 12:30. Se o notebook
 estiver desligado nesse horário, ela roda quando ligar. Para outro horário, use `--hora 18:00`.
@@ -111,6 +115,7 @@ Faça um **teste de restauração a cada poucos meses**: é a única forma de te
    ```powershell
    .venv\Scripts\python -m scripts.verificar_backup backups\restaurar\consultorio-2026-12-07_123000.db
    ```
+   No executável: `.\Ferramentas.exe verificar-backup backups\restaurar\<arquivo>.db`.
    O esperado é `Cópia OK: N pacientes, N sessões, N anexos.`
 4. **Só se for restaurar de verdade:** feche o sistema, renomeie `dados\consultorio.db` para
    `dados\consultorio-antigo.db`, copie o arquivo baixado para `dados\consultorio.db` e abra o

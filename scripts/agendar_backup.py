@@ -5,7 +5,7 @@
 
 - Roda todo dia no horário escolhido (padrão 12:30, quando o notebook costuma estar ligado).
 - Se o computador estiver desligado nesse horário, roda assim que ligar (StartWhenAvailable).
-- Usa pythonw.exe: não abre janela preta na tela da usuária.
+- Usa o Consultorio.exe --backup (no desenvolvimento, o pythonw.exe): não abre janela preta.
 - Roda com o usuário do Windows, sem precisar de administrador.
 """
 
@@ -29,10 +29,17 @@ def python_sem_janela(python: Path) -> Path:
     return candidato if candidato.exists() else python
 
 
-def comando_powershell(python: Path, pasta: Path, hora: str = "12:30") -> str:
+def programa_da_tarefa() -> tuple[Path, str]:
+    """O que a tarefa executa: o Consultorio.exe (ADR 0015) ou, no desenvolvimento, o pythonw."""
+    if getattr(sys, "frozen", False):
+        return config.RAIZ / "Consultorio.exe", "--backup"
+    return python_sem_janela(Path(sys.executable)), "-m scripts.backup"
+
+
+def comando_powershell(programa: Path, argumento: str, pasta: Path, hora: str = "12:30") -> str:
     return "; ".join([
-        f"$acao = New-ScheduledTaskAction -Execute {_aspas(str(python))} "
-        f"-Argument '-m scripts.backup' -WorkingDirectory {_aspas(str(pasta))}",
+        f"$acao = New-ScheduledTaskAction -Execute {_aspas(str(programa))} "
+        f"-Argument {_aspas(argumento)} -WorkingDirectory {_aspas(str(pasta))}",
         f"$gatilho = New-ScheduledTaskTrigger -Daily -At {_aspas(hora)}",
         "$ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries "
         "-DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)",
@@ -47,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     argumentos.add_argument("--mostrar", action="store_true", help="só mostra o comando, sem criar a tarefa")
     opcoes = argumentos.parse_args(argv)
 
-    comando = comando_powershell(python_sem_janela(Path(sys.executable)), config.RAIZ, opcoes.hora)
+    comando = comando_powershell(*programa_da_tarefa(), config.RAIZ, opcoes.hora)
     if opcoes.mostrar:
         print(comando)
         return 0
