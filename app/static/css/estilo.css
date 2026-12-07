@@ -464,7 +464,6 @@ p { margin: 0; }
   padding: 40px; color: var(--petroleo-claro);
   background: linear-gradient(150deg, var(--petroleo) 0%, var(--petroleo-escuro) 100%);
 }
-.acesso-painel svg:not(.icone) circle { fill: var(--petroleo-claro); } /* miolo do sol visível no fundo petróleo */
 .acesso-painel h1 { color: var(--branco); font-size: 1.9rem; margin-top: 4px; }
 .acesso-painel .acesso-empresa {
   color: var(--dourado); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;

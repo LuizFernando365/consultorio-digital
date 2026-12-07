@@ -54,13 +54,19 @@
 {%- endmacro %}
 
 {% macro marca(tamanho=44) -%}
-{#- Sol estilizado (do esboço): miolo verde petróleo, raios dourados. -#}
-<svg width="{{ tamanho }}" height="{{ tamanho }}" viewBox="0 0 48 48" aria-hidden="true">
-  <g stroke="#C5A253" stroke-width="4" stroke-linecap="round">
-    {%- for i in range(12) %}
-    <line x1="24" y1="3.5" x2="24" y2="10" transform="rotate({{ i * 30 }} 24 24)"/>
-    {%- endfor %}
+{#- Símbolo da Resort Terapias, sem as letras: cérebro com uma gota no centro, em traço dourado.
+    Desenhado em vetor a partir da logo; a metade esquerda é espelhada para formar a direita. -#}
+<svg class="marca-simbolo" width="{{ tamanho }}" height="{{ tamanho }}" viewBox="-2 0 104 104" fill="none"
+     stroke="#C5A253" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g id="marca-metade-{{ tamanho }}">
+    <path d="M50 16C49 8 44 4 38 5C31 6 28 12 29 18"/>
+    <path d="M35 21L30 21C20 20 13 26 14 35C14 38 15 40 16 41"/>
+    <path d="M26 41L20 41C17 42 16 45 16 50"/>
+    <path d="M14 41C6 44 4 56 9 63C10 65 12 66 13 67"/>
+    <path d="M13 67C10 81 17 94 30 94C37 94 41 91 41 86L41 78"/>
+    <path d="M13 67C22 65 32 67 38 72"/>
   </g>
-  <circle cx="24" cy="24" r="9.5" fill="#0F4C5C"/>
+  <use href="#marca-metade-{{ tamanho }}" transform="translate(100 0) scale(-1 1)"/>
+  <path d="M50 27C45 35 39 43 39 50A11 11 0 0 0 61 50C61 43 55 35 50 27Z"/>
 </svg>
 {%- endmacro %}
