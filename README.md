@@ -25,3 +25,17 @@ Depois disso, toda tela exige essa senha, e o sistema fecha sozinho após
 
 Os prontuários não são afetados, e a redefinição fica registrada no log de acesso
 (ícone de escudo no menu).
+
+## Ditado (Whisper local)
+
+```powershell
+.venv\Scripts\python -m scripts.baixar_modelo_ditado   # uma vez só, ~480 MB
+```
+
+No Windows, o motor do ditado precisa do **Microsoft Visual C++ Redistributable 2015–2022 (x64)**.
+O áudio não é gravado em disco e não sai do computador (ADR 0006).
+
+## Anexos
+
+Na ficha do paciente: PDF, JPG ou PNG de até 15 MB, ligados ao paciente ou a uma sessão.
+Os arquivos ficam dentro do banco criptografado (ADR 0007).
