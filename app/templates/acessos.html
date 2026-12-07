@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}Log de acesso{% endblock %}
+{% block titulo %}Log de acesso{% endblock %}
+{% block subtitulo %}Quem entrou no sistema e quando. Nada aqui é apagado.{% endblock %}
+
+{% block conteudo %}
+<div class="grade">
+  <section class="cartao historico">
+    <header class="cartao-topo">
+      <div>
+        <h2>Registros</h2>
+        <p class="rotulo">Do mais recente para o mais antigo{% if registros | length == 200 %} · últimos 200{% endif %}</p>
+      </div>
+      <span class="pilula pilula-petroleo">{{ registros | length }}</span>
+    </header>
+    {% if registros %}
+    <div class="rolagem">
+      <table class="tabela">
+        <thead><tr><th>Data e hora</th><th>Evento</th><th>Detalhe</th></tr></thead>
+        <tbody>
+          {% for r in registros %}
+          <tr>
+            <td>{{ r.quando | datahora }}</td>
+            <td><span class="pilula {{ 'pilula-dourado' if r.evento in EVENTOS_ATENCAO else ('pilula-neutra' if r.evento == EventoAcesso.SAIDA or r.evento == EventoAcesso.BLOQUEIO else 'pilula-petroleo') }}">{{ EVENTO_ROTULO[r.evento] }}</span></td>
+            <td class="suave">{{ r.detalhe or "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="vazio">{{ icone("escudo", 36) }}<p>Nenhum acesso registrado ainda.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="cartao resumo-acessos">
+    <div>
+      <p class="rotulo">Acesso anterior a este</p>
+      <strong class="destaque-data">{{ resumo.acesso_anterior | datahora if resumo.acesso_anterior else "Este é o primeiro" }}</strong>
+    </div>
+    <div>
+      <p class="rotulo">Últimos {{ resumo.dias }} dias</p>
+      <dl class="dados">
+        <dt>Entradas</dt><dd>{{ resumo.contagem[EventoAcesso.ENTRADA] + resumo.contagem[EventoAcesso.PRIMEIRO_ACESSO] }}</dd>
+        <dt>Senhas erradas</dt><dd>{{ resumo.contagem[EventoAcesso.SENHA_ERRADA] }}</dd>
+        <dt>Bloqueios por inatividade</dt><dd>{{ resumo.contagem[EventoAcesso.BLOQUEIO] }}</dd>
+        <dt>Senha redefinida</dt><dd>{{ resumo.contagem[EventoAcesso.SENHA_REDEFINIDA] }}</dd>
+      </dl>
+    </div>
+    <p class="nota-seguranca">{{ icone("cadeado", 18) }}
+      <span>Não reconhece um acesso ou viu senhas erradas que não foram suas?
+        Redefina a senha com o script de redefinição.</span></p>
+  </section>
+</div>
+{% endblock %}

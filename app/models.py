@@ -1,4 +1,4 @@
-"""Tabelas do banco. Fase 1: Usuaria, Paciente e Sessao."""
+"""Tabelas do banco. Fase 1: Usuaria, RegistroAcesso, Paciente e Sessao."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -20,6 +20,24 @@ class StatusPaciente(str, Enum):
 class OrigemSessao(str, Enum):
     ATENDIMENTO = "atendimento"
     MIGRADO_PAPEL = "migrado_papel"
+
+
+class EventoAcesso(str, Enum):
+    PRIMEIRO_ACESSO = "primeiro_acesso"
+    ENTRADA = "entrada"
+    SENHA_ERRADA = "senha_errada"
+    SAIDA = "saida"
+    BLOQUEIO = "bloqueio"  # sessão encerrada por inatividade
+    SENHA_REDEFINIDA = "senha_redefinida"
+
+
+class RegistroAcesso(SQLModel, table=True):
+    """Log de acesso (requisito 8). Só eventos de login: nenhum dado de paciente, nenhuma senha."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    quando: datetime = Field(default_factory=agora, index=True)  # gravado em UTC
+    evento: EventoAcesso
+    detalhe: str | None = None
 
 
 class Usuaria(SQLModel, table=True):

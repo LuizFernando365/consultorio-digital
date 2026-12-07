@@ -128,7 +128,8 @@ p { margin: 0; }
 }
 .menu-item:hover::after, .menu-item:focus-visible::after { opacity: 1; transform: none; }
 /* "Sair" fica no pé do menu, longe dos itens de trabalho. */
-.menu-sair { margin: auto 0 0; }
+.menu-rodape { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.menu-sair { margin: 0; }
 .menu-sair .menu-item {
   padding: 0; margin: 0; border: 0; background: transparent; box-shadow: none; cursor: pointer; color: #8b989c;
 }
@@ -483,4 +484,13 @@ p { margin: 0; }
 @media (max-width: 720px) {
   .acesso { grid-template-columns: 1fr; }
   .acesso-painel { gap: 20px; padding: 28px; }
+}
+
+/* ---------- Log de acesso ---------- */
+.resumo-acessos { display: flex; flex-direction: column; gap: 22px; }
+.destaque-data { display: block; font-size: 1.15rem; font-weight: 600; margin-top: 4px; }
+.nota-seguranca {
+  margin-top: auto; display: flex; gap: 10px; align-items: flex-start;
+  background: var(--dourado-claro); color: var(--dourado-escuro); border-radius: var(--raio-pequeno);
+  padding: 12px 14px; font-size: 0.85rem;
 }

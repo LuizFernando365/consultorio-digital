@@ -37,9 +37,13 @@
     <a href="{{ href }}" class="menu-item{% if pagina == chave %} ativo{% endif %}" data-rotulo="{{ rotulo }}"
        aria-label="{{ rotulo }}"{% if pagina == chave %} aria-current="page"{% endif %}>{{ icone(chave, 21) }}</a>
     {% endfor %}
-    <form class="menu-sair" method="post" action="/sair">
-      <button type="submit" class="menu-item" data-rotulo="Sair" aria-label="Sair">{{ icone("sair", 21) }}</button>
-    </form>
+    <div class="menu-rodape">
+      <a href="/acessos" class="menu-item{% if pagina == 'acessos' %} ativo{% endif %}" data-rotulo="Log de acesso"
+         aria-label="Log de acesso"{% if pagina == 'acessos' %} aria-current="page"{% endif %}>{{ icone("escudo", 21) }}</a>
+      <form class="menu-sair" method="post" action="/sair">
+        <button type="submit" class="menu-item" data-rotulo="Sair" aria-label="Sair">{{ icone("sair", 21) }}</button>
+      </form>
+    </div>
   </nav>
 
   <main class="conteudo">

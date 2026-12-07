@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 
 from app import acesso, config, servicos
 from app.db import obter_sessao
-from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
+from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
 
 PASTA = Path(__file__).parent
 app = FastAPI(title="Consultório Digital")
@@ -126,7 +126,8 @@ def tela_entrar(request: Request, s: Banco, motivo: str = ""):
         return RedirectResponse("/primeiro-acesso", status_code=303)
     codigo = request.cookies.get(acesso.COOKIE)
     if motivo == "expirou":
-        request.app.state.sessoes.fechar(codigo)
+        if request.app.state.sessoes.fechar(codigo):
+            acesso.registrar(s, EventoAcesso.BLOQUEIO)
     elif request.app.state.sessoes.usar(codigo):
         return RedirectResponse("/", status_code=303)
     resposta = tela(request, "entrar.html", primeiro=False, erros={}, dados={}, motivo=motivo)
@@ -141,12 +142,13 @@ def entrar(request: Request, s: Banco, senha: Annotated[str, Form()] = ""):
     if usuaria is None:
         return RedirectResponse("/primeiro-acesso", status_code=303)
     if not acesso.senha_confere(usuaria.senha_hash, senha):
+        acesso.registrar(s, EventoAcesso.SENHA_ERRADA)
         return tela(request, "entrar.html", 401, primeiro=False, dados={},
                     erros={"senha": "Senha incorreta. Tente de novo."}, motivo="")
     if acesso.precisa_novo_hash(usuaria.senha_hash):
         usuaria.senha_hash = acesso.gerar_hash(senha)
         s.add(usuaria)
-        s.commit()
+    acesso.registrar(s, EventoAcesso.ENTRADA)
     return _entrar_e_ir_para_inicio(request, usuaria.nome)
 
 
@@ -173,13 +175,14 @@ def primeiro_acesso(
         return tela(request, "entrar.html", 422, primeiro=True, erros=erros, dados={"nome": nome}, motivo="")
     usuaria = Usuaria(nome=" ".join(nome.split()), senha_hash=acesso.gerar_hash(senha))
     s.add(usuaria)
-    s.commit()
+    acesso.registrar(s, EventoAcesso.PRIMEIRO_ACESSO)
     return _entrar_e_ir_para_inicio(request, usuaria.nome)
 
 
 @app.post("/sair")
-def sair(request: Request):
-    request.app.state.sessoes.fechar(request.cookies.get(acesso.COOKIE))
+def sair(request: Request, s: Banco):
+    if request.app.state.sessoes.fechar(request.cookies.get(acesso.COOKIE)):
+        acesso.registrar(s, EventoAcesso.SAIDA)
     resposta = RedirectResponse("/entrar", status_code=303)
     resposta.delete_cookie(acesso.COOKIE, path="/")
     return resposta
@@ -189,6 +192,21 @@ def sair(request: Request):
 def renovar_sessao():
     """Chamado pela página enquanto a usuária digita ou mexe o mouse (o porteiro já renovou)."""
     return Response(status_code=204)
+
+
+@app.get("/acessos", response_class=HTMLResponse)
+def log_de_acesso(request: Request, s: Banco):
+    """Log de acesso (requisito 8): entradas, saídas, senhas erradas e bloqueios."""
+    return tela(
+        request,
+        "acessos.html",
+        pagina="acessos",
+        registros=acesso.ultimos_registros(s),
+        resumo=acesso.resumo_acessos(s),
+        EVENTO_ROTULO=acesso.EVENTO_ROTULO,
+        EVENTOS_ATENCAO=acesso.EVENTOS_ATENCAO,
+        EventoAcesso=EventoAcesso,
+    )
 
 
 # ---------- rotas ----------
