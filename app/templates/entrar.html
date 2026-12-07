@@ -1,0 +1,70 @@
+{% from "icones.html" import icone, marca %}
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ "Primeiro acesso" if primeiro else "Entrar" }} · Resort Terapias</title>
+  <link rel="stylesheet" href="/static/vendor/pico.min.css">
+  <link rel="stylesheet" href="/static/css/estilo.css">
+</head>
+<body class="pagina-acesso">
+<main class="acesso">
+  <section class="acesso-painel">
+    <div>
+      {{ marca(64) }}
+      <p class="acesso-empresa">Resort Terapias</p>
+      <h1>Consultório Digital</h1>
+    </div>
+    <ul class="acesso-garantias">
+      <li>{{ icone("cadeado", 20) }}<span><strong>Fica neste computador.</strong> Os prontuários não vão para a internet.</span></li>
+      <li>{{ icone("papel", 20) }}<span><strong>Banco criptografado.</strong> Sem a chave, o arquivo é ilegível.</span></li>
+      <li>{{ icone("relogio", 20) }}<span><strong>Fecha sozinho</strong> depois de {{ limite_inatividade // 60 }} minutos sem uso.</span></li>
+    </ul>
+  </section>
+
+  <section class="acesso-form">
+    {% if primeiro %}
+    <h2>Primeiro acesso</h2>
+    <p class="suave">Crie a senha que vai proteger os prontuários. Ela será pedida sempre que o sistema abrir
+      e depois de {{ (limite_inatividade // 60) }} minutos sem uso.</p>
+    {% elif motivo == "expirou" %}
+    <h2>Sessão encerrada</h2>
+    <p class="aviso-acesso">Por segurança, o sistema fechou depois de um tempo sem uso. Digite a senha para continuar.</p>
+    {% else %}
+    <h2>Entrar</h2>
+    <p class="suave">Digite sua senha para abrir os prontuários.</p>
+    {% endif %}
+
+    <form method="post" action="{{ '/primeiro-acesso' if primeiro else '/entrar' }}" novalidate>
+      {% if primeiro %}
+      <label>Seu nome
+        <input name="nome" value="{{ dados.nome or '' }}" autocomplete="name" required autofocus
+               {% if erros.nome %}aria-invalid="true"{% endif %}>
+        {% if erros.nome %}<small class="erro">{{ erros.nome }}</small>{% endif %}
+      </label>
+      {% endif %}
+
+      <label>{{ "Crie uma senha" if primeiro else "Senha" }}
+        <input type="password" name="senha" required minlength="8"
+               autocomplete="{{ 'new-password' if primeiro else 'current-password' }}"
+               {% if not primeiro %}autofocus{% endif %}
+               {% if erros.senha %}aria-invalid="true"{% endif %}>
+        {% if erros.senha %}<small class="erro">{{ erros.senha }}</small>
+        {% elif primeiro %}<small class="suave">Pelo menos 8 caracteres. Uma frase curta é mais fácil de lembrar.</small>{% endif %}
+      </label>
+
+      {% if primeiro %}
+      <label>Repita a senha
+        <input type="password" name="confirmacao" required autocomplete="new-password"
+               {% if erros.confirmacao %}aria-invalid="true"{% endif %}>
+        {% if erros.confirmacao %}<small class="erro">{{ erros.confirmacao }}</small>{% endif %}
+      </label>
+      {% endif %}
+
+      <button type="submit" class="botao-primario">{{ "Criar senha e entrar" if primeiro else "Entrar" }}</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

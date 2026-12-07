@@ -37,11 +37,36 @@
     <a href="{{ href }}" class="menu-item{% if pagina == chave %} ativo{% endif %}" data-rotulo="{{ rotulo }}"
        aria-label="{{ rotulo }}"{% if pagina == chave %} aria-current="page"{% endif %}>{{ icone(chave, 21) }}</a>
     {% endfor %}
+    <form class="menu-sair" method="post" action="/sair">
+      <button type="submit" class="menu-item" data-rotulo="Sair" aria-label="Sair">{{ icone("sair", 21) }}</button>
+    </form>
   </nav>
 
   <main class="conteudo">
     {% block conteudo %}{% endblock %}
   </main>
 </div>
+<script>
+  /* Bloqueio por inatividade (ADR 0004). Enquanto a usuária digita ou mexe o mouse,
+     a página avisa o servidor a cada minuto. Sem nenhum uso pelo limite, volta para a senha. */
+  (function () {
+    const limite = {{ limite_inatividade }} * 1000;
+    let ultimoUso = Date.now(), ultimoAviso = Date.now();
+    const usou = () => { ultimoUso = Date.now(); };
+    ["keydown", "mousemove", "mousedown", "wheel", "touchstart", "input"].forEach(
+      (evento) => addEventListener(evento, usou, { passive: true }));
+    document.addEventListener("htmx:afterRequest", () => { ultimoAviso = Date.now(); });
+    const bloquear = () => location.replace("/entrar?motivo=expirou");
+    setInterval(() => {
+      const agora = Date.now();
+      if (agora - ultimoUso >= limite) return bloquear();
+      if (ultimoUso > ultimoAviso && agora - ultimoAviso >= 60000) {
+        ultimoAviso = agora;
+        fetch("/sessao/renovar", { method: "POST", redirect: "manual" })
+          .then((r) => { if (r.status !== 204) bloquear(); });
+      }
+    }, 5000);
+  })();
+</script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "icones.html" import icone %}
-{% block titulo %}Olá{% if nome_usuaria() %}, {{ nome_usuaria() }}{% endif %}!{% endblock %}
+{% block titulo %}Olá{% if nome_usuaria %}, {{ nome_usuaria.split()[0] }}{% endif %}!{% endblock %}
 {% block subtitulo %}Hoje é {{ hoje | data_extenso }}. Veja como estão seus atendimentos.{% endblock %}
 
 {% macro variacao(atual, anterior) -%}

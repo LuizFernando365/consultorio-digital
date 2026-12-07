@@ -40,5 +40,13 @@ def ambiente() -> str:
 
 
 def nome_usuaria() -> str:
-    """Nome exibido na saudação ("Olá, Fulana!"). Vazio mostra só "Olá!"."""
+    """Nome da saudação quando não há usuária cadastrada. Vazio mostra só "Olá!"."""
     return os.environ.get("CONSULTORIO_NOME_USUARIA", "").strip()
+
+
+def minutos_inatividade() -> int:
+    """Depois de quantos minutos sem uso o sistema pede a senha de novo."""
+    try:
+        return max(1, int(os.environ.get("CONSULTORIO_MINUTOS_INATIVIDADE", "15")))
+    except ValueError:
+        return 15

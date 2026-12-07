@@ -5,18 +5,19 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlmodel import Session
+from sqlmodel import Session, select
 
-from app import config, servicos
+from app import acesso, config, servicos
 from app.db import obter_sessao
-from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente
+from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente, Usuaria
 
 PASTA = Path(__file__).parent
 app = FastAPI(title="Consultório Digital")
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
+app.state.sessoes = acesso.Sessoes(config.minutos_inatividade())
 telas = Jinja2Templates(directory=PASTA / "templates")
 
 Banco = Annotated[Session, Depends(obter_sessao)]
@@ -52,7 +53,6 @@ telas.env.filters.update(
     idade=lambda nascimento: servicos.idade(nascimento, date.today()),
 )
 telas.env.globals.update(
-    nome_usuaria=config.nome_usuaria,
     MESES=servicos.MESES,
     DIAS_SEMANA=servicos.DIAS_SEMANA,
     ORIGEM_ROTULO=servicos.ORIGEM_ROTULO,
@@ -79,7 +79,116 @@ def ler_mes(texto: str | None, padrao: date) -> date:
 
 def tela(request: Request, arquivo: str, status_code: int = 200, **contexto) -> HTMLResponse:
     contexto.setdefault("hoje", date.today())
+    contexto.setdefault("nome_usuaria", getattr(request.state, "nome_usuaria", "") or config.nome_usuaria())
+    contexto.setdefault("limite_inatividade", request.app.state.sessoes.limite)
     return telas.TemplateResponse(request, arquivo, contexto, status_code=status_code)
+
+
+# ---------- login (ADR 0004) ----------
+
+ROTAS_LIVRES = {"/entrar", "/primeiro-acesso", "/saude"}
+VOLTAR_AO_LOGIN = "/entrar?motivo=expirou"
+
+
+@app.middleware("http")
+async def exigir_login(request: Request, call_next):
+    """Porteiro: toda rota exige login, menos as livres. Protegido por padrão."""
+    caminho = request.url.path
+    if caminho in ROTAS_LIVRES or caminho.startswith("/static/"):
+        return await call_next(request)
+    codigo = request.cookies.get(acesso.COOKIE)
+    nome = request.app.state.sessoes.usar(codigo)
+    if nome is None:
+        destino = VOLTAR_AO_LOGIN if codigo else "/entrar"
+        if request.headers.get("HX-Request"):
+            # Pedido do HTMX (pedaço de tela): manda o navegador inteiro para o login.
+            return Response(status_code=401, headers={"HX-Redirect": destino})
+        return RedirectResponse(destino, status_code=303)
+    request.state.nome_usuaria = nome
+    return await call_next(request)
+
+
+def _usuaria(s: Session) -> Usuaria | None:
+    return s.exec(select(Usuaria)).first()
+
+
+def _entrar_e_ir_para_inicio(request: Request, nome: str) -> RedirectResponse:
+    resposta = RedirectResponse("/", status_code=303)
+    codigo = request.app.state.sessoes.abrir(nome)
+    # httponly: o JavaScript da página não lê o cookie. samesite=strict: outro site não o usa.
+    resposta.set_cookie(acesso.COOKIE, codigo, httponly=True, samesite="strict", path="/")
+    return resposta
+
+
+@app.get("/entrar", response_class=HTMLResponse)
+def tela_entrar(request: Request, s: Banco, motivo: str = ""):
+    if _usuaria(s) is None:
+        return RedirectResponse("/primeiro-acesso", status_code=303)
+    codigo = request.cookies.get(acesso.COOKIE)
+    if motivo == "expirou":
+        request.app.state.sessoes.fechar(codigo)
+    elif request.app.state.sessoes.usar(codigo):
+        return RedirectResponse("/", status_code=303)
+    resposta = tela(request, "entrar.html", primeiro=False, erros={}, dados={}, motivo=motivo)
+    if motivo == "expirou":
+        resposta.delete_cookie(acesso.COOKIE, path="/")
+    return resposta
+
+
+@app.post("/entrar", response_class=HTMLResponse)
+def entrar(request: Request, s: Banco, senha: Annotated[str, Form()] = ""):
+    usuaria = _usuaria(s)
+    if usuaria is None:
+        return RedirectResponse("/primeiro-acesso", status_code=303)
+    if not acesso.senha_confere(usuaria.senha_hash, senha):
+        return tela(request, "entrar.html", 401, primeiro=False, dados={},
+                    erros={"senha": "Senha incorreta. Tente de novo."}, motivo="")
+    if acesso.precisa_novo_hash(usuaria.senha_hash):
+        usuaria.senha_hash = acesso.gerar_hash(senha)
+        s.add(usuaria)
+        s.commit()
+    return _entrar_e_ir_para_inicio(request, usuaria.nome)
+
+
+@app.get("/primeiro-acesso", response_class=HTMLResponse)
+def tela_primeiro_acesso(request: Request, s: Banco):
+    if _usuaria(s) is not None:
+        return RedirectResponse("/entrar", status_code=303)
+    return tela(request, "entrar.html", primeiro=True, erros={}, dados={}, motivo="")
+
+
+@app.post("/primeiro-acesso", response_class=HTMLResponse)
+def primeiro_acesso(
+    request: Request,
+    s: Banco,
+    nome: Annotated[str, Form()] = "",
+    senha: Annotated[str, Form()] = "",
+    confirmacao: Annotated[str, Form()] = "",
+):
+    if _usuaria(s) is not None:
+        # Já existe senha: esta rota nunca troca a senha de ninguém.
+        return RedirectResponse("/entrar", status_code=303)
+    erros = acesso.validar_cadastro(nome, senha, confirmacao)
+    if erros:
+        return tela(request, "entrar.html", 422, primeiro=True, erros=erros, dados={"nome": nome}, motivo="")
+    usuaria = Usuaria(nome=" ".join(nome.split()), senha_hash=acesso.gerar_hash(senha))
+    s.add(usuaria)
+    s.commit()
+    return _entrar_e_ir_para_inicio(request, usuaria.nome)
+
+
+@app.post("/sair")
+def sair(request: Request):
+    request.app.state.sessoes.fechar(request.cookies.get(acesso.COOKIE))
+    resposta = RedirectResponse("/entrar", status_code=303)
+    resposta.delete_cookie(acesso.COOKIE, path="/")
+    return resposta
+
+
+@app.post("/sessao/renovar")
+def renovar_sessao():
+    """Chamado pela página enquanto a usuária digita ou mexe o mouse (o porteiro já renovou)."""
+    return Response(status_code=204)
 
 
 # ---------- rotas ----------
