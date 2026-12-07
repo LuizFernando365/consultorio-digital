@@ -32,3 +32,21 @@ def engine(caminho_db):
 def sessao_db(engine):
     with Session(engine) as s:
         yield s
+
+
+@pytest.fixture
+def cliente(engine):
+    """Navegador de teste: as telas usam o banco temporário, nunca o banco real."""
+    from fastapi.testclient import TestClient
+
+    from app.db import obter_sessao
+    from app.main import app
+
+    def sessao_de_teste():
+        with Session(engine) as s:
+            yield s
+
+    app.dependency_overrides[obter_sessao] = sessao_de_teste
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
