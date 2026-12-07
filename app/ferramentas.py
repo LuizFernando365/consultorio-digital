@@ -18,10 +18,10 @@ def _aspas(texto: str) -> str:
     return "'" + texto.replace("'", "''") + "'"
 
 
-def alvo_do_atalho() -> tuple[Path, str, Path]:
-    """(programa, argumentos, ícone) que o atalho abre."""
-    if getattr(sys, "frozen", False):
-        exe = config.RAIZ / "Consultorio.exe"
+def alvo_do_atalho(pasta: Path | None = None) -> tuple[Path, str, Path]:
+    """(programa, argumentos, ícone) que o atalho abre. Com pasta: o Consultorio.exe instalado nela."""
+    if pasta is not None or getattr(sys, "frozen", False):
+        exe = (pasta or config.RAIZ) / "Consultorio.exe"
         return exe, "", exe
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     return pythonw, "-m app.abrir", config.RAIZ / "empacotamento" / "icone.ico"
@@ -42,9 +42,9 @@ def comando_atalho(programa: Path, argumentos: str, icone: Path, pasta: Path) ->
     ])
 
 
-def criar_atalho() -> int:
+def criar_atalho(pasta: Path | None = None) -> int:
     resultado = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", comando_atalho(*alvo_do_atalho(), config.RAIZ)],
+        ["powershell", "-NoProfile", "-Command", comando_atalho(*alvo_do_atalho(pasta), pasta or config.RAIZ)],
         capture_output=True, text=True)
     if resultado.returncode != 0:
         print("Não consegui criar o atalho:", resultado.stderr.strip())
@@ -112,6 +112,10 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv:
         return _menu()
+    if argv[0] == "instalar":  # fica fora do menu: só faz sentido a partir do pendrive (ADR 0016)
+        from app import instalador
+
+        return instalador.main(argv[1:])
     if argv[0] not in COMANDOS:
         print(f"Comando desconhecido: {argv[0]}. Opções: {', '.join(COMANDOS)}")
         return 2

@@ -35,28 +35,30 @@ estes itens impedem que alguém leia os arquivos. Faça tudo **antes** de cadast
   `C:\ConsultorioDigital`.
 
 ## Sistema
-O sistema vai como a pasta `ConsultorioDigital` gerada pelo PyInstaller (README, seção "Executável";
-ADR 0015). Ela não precisa de Python instalado. Leve a pasta num pendrive.
+Tudo vem no pendrive montado por `scripts/montar_pendrive.py`, na pasta `ConsultorioDigital-Instalacao`
+(ADR 0015 e 0016). Não precisa de Python nem de internet para esta parte. O `LEIA-ME.txt` do pendrive
+tem a mesma ordem.
 
-- [ ] Microsoft Visual C++ Redistributable instalado (motor do ditado, ADR 0006)
-- [ ] Pasta copiada para `C:\ConsultorioDigital` (fora do OneDrive), com `Consultorio.exe` e `Ferramentas.exe`
-- [ ] `.env` criado **ao lado dos dois .exe**, a partir do `.env.exemplo`, com uma `CONSULTORIO_CHAVE_DB`
-      nova e forte (nunca a do desenvolvimento)
-- [ ] Modelo do ditado em `C:\ConsultorioDigital\modelos\whisper-small` (copiar do pendrive ou
-      `Ferramentas.exe` → "Baixar o modelo do ditado")
-- [ ] `Ferramentas.exe` → "Criar o atalho na área de trabalho". O atalho **Consultório Digital** aparece
-      com o símbolo da marca
+- [ ] `instaladores\vc_redist.x64.exe` instalado (motor do ditado, ADR 0006)
+- [ ] ⚠️ Papel do kit de emergência **na mão** antes do próximo passo
+- [ ] `INSTALAR.bat` → "s". Ele copia o sistema e o modelo do ditado para `C:\ConsultorioDigital` (fora
+      do OneDrive) e mostra a **chave do banco**. Anote no papel e digite de volta **lendo do papel**:
+      só assim o instalador grava o `.env` (com `producao`) e cria o atalho **Consultório Digital**
+- [ ] Se o Windows avisar "aplicativo não reconhecido" (o `.exe` não tem assinatura digital):
+      "Mais informações" → "Executar assim mesmo"
 - [ ] Dois cliques no atalho abrem o navegador na tela de primeiro acesso. Se a Segurança do Windows
       bloquear o `.exe` (ele não tem assinatura digital), liberar a pasta `C:\ConsultorioDigital`
 - [ ] Clicar no atalho de novo com o sistema aberto só abre outra aba (não dá erro)
 - [ ] Mostrar a ela o botão **Fechar o sistema** (ícone de desligar, no pé do menu). Depois de fechar,
       o atalho abre de novo
 - [ ] Fechar pelo botão e reabrir pelo atalho: tudo continua lá
+- [ ] Para atualizar no futuro: fechar pelo botão e rodar o `INSTALAR.bat` de um pendrive novo. Ele troca só
+      o programa (prontuários, chave, backups e modelos ficam)
 - [ ] Reiniciar o notebook e abrir pelo atalho: tudo continua lá
 - [ ] Botão "Ditar" testado com o microfone dela
-- [ ] Ollama e o modelo `gemma3:4b` instalados (passo a passo em [preparo.md](preparo.md)), e a área
-      "Preparação da sessão" mostra o botão **Preparar agora**. São cerca de 5,4 GB de download:
-      leve o instalador do Ollama num pendrive se a internet dela for lenta.
+- [ ] Ollama instalado (`instaladores\OllamaSetup.exe`) e o modelo copiado com `COPIAR-MODELO-IA.bat`.
+      `ollama list` mostra `gemma3:4b`, e a área "Preparação da sessão" mostra o botão **Preparar agora**
+      (detalhes em [preparo.md](preparo.md))
 - [ ] Primeiro acesso feito **pela terapeuta**: ela mesma cria a senha
 
 ## ⚠️ Backup no Google Drive (passo a passo em [backup.md](backup.md))

@@ -1,0 +1,35 @@
+CONSULTÓRIO DIGITAL — INSTALAÇÃO NO NOTEBOOK
+============================================
+
+Checklist completo: guias\instalacao.md (abra com o Bloco de Notas).
+A instalação só termina com o backup funcionando e o kit de emergência testado.
+
+ANTES DE TUDO: segurança do notebook (guias\instalacao.md, primeira seção)
+  - Windows atualizado (Windows 10: versão 22H2 e inscrito no ESU)
+  - Disco criptografado, chave de recuperação anotada junto do kit
+  - Usuário do Windows só dela, com senha, e tela que bloqueia sozinha
+
+1. instaladores\vc_redist.x64.exe
+   Dois cliques e "Instalar". É o motor do ditado.
+
+2. INSTALAR.bat
+   Dois cliques. Copia o sistema para C:\ConsultorioDigital e mostra a CHAVE DO BANCO.
+   Tenha o papel do kit de emergência na mão: o instalador pede para digitar a chave
+   lendo do papel, para conferir se ficou certa. No fim, cria o atalho na área de trabalho.
+   Se o Windows avisar que o arquivo não é reconhecido: "Mais informações" → "Executar assim mesmo".
+
+3. Atalho "Consultório Digital" na área de trabalho
+   Dois cliques. Quem cria a senha no primeiro acesso é ELA.
+
+4. IA da preparação (opcional para começar)
+   instaladores\OllamaSetup.exe — instalar e fechar a janela de boas-vindas.
+   Depois, COPIAR-MODELO-IA.bat (evita baixar 3,2 GB pela internet).
+
+5. Backup e kit de emergência — OBRIGATÓRIO
+   guias\backup.md. O backup e o agendamento ficam em C:\ConsultorioDigital\Ferramentas.exe.
+
+ATUALIZAR uma versão já instalada
+   Feche o sistema pelo botão "Fechar o sistema" e rode o INSTALAR.bat de novo.
+   Ele troca só o programa: prontuários, chave, backups e modelos ficam como estão.
+
+Se algo der errado: C:\ConsultorioDigital\logs\sistema.log mostra o motivo.

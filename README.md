@@ -30,7 +30,14 @@ Gera `dist\ConsultorioDigital\` (cerca de 300 MB), que funciona sem Python insta
   e baixar o modelo do ditado.
 - `.env`, `dados\`, `modelos\`, `backups\` e `logs\` ficam ao lado dos dois `.exe`.
 
-Passo a passo da instalação em [docs/instalacao.md](docs/instalacao.md).
+Para levar ao notebook dela, monte um pendrive (ADR 0016):
+
+```powershell
+.venv\Scripts\python -m scripts.montar_pendrive E:\ --instaladores <pasta com vc_redist e OllamaSetup> --modelo-ia
+```
+
+Lá, o `INSTALAR.bat` instala (ou atualiza) em `C:\ConsultorioDigital`, cria a chave conferindo o papel e
+cria o atalho. Passo a passo da instalação em [docs/instalacao.md](docs/instalacao.md).
 
 ## Senha
 
