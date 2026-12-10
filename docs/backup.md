@@ -71,13 +71,17 @@ um cofre). Não guarde em foto do celular nem em e-mail. Também é preciso sabe
 
 ## 5. Testar o backup
 
-Na pasta do sistema:
+**No computador de desenvolvimento** (pasta do projeto):
 
 ```powershell
 .venv\Scripts\python -m scripts.backup
 ```
 
-No notebook dela, com o executável (ADR 0015): `Ferramentas.exe` → "Fazer um backup agora".
+**No notebook dela, com o executável** (ADR 0015):
+
+```powershell
+.\Ferramentas.exe fazer-backup
+```
 
 O esperado é `Backup feito: consultorio-AAAA-MM-DD_HHMMSS.db`. No Google Drive vai aparecer a pasta
 `ConsultorioBackup` com um arquivo de nome embaralhado. Isso é o certo.
