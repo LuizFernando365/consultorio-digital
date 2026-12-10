@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "icones.html" import icone %}
+{% block titulo_aba %}Minhas contas{% endblock %}
+{% block titulo %}Minhas contas{% endblock %}
+{% block subtitulo %}Cadastre cada conta e diga como o dinheiro entra nela.{% endblock %}
+
+{% macro campo_erro(nome) -%}
+  {%- if erros.get(nome) %}<small class="erro" id="erro-{{ nome }}">{{ erros[nome] }}</small>{% endif -%}
+{%- endmacro %}
+{% macro invalido(nome) -%}
+  {%- if erros.get(nome) %} aria-invalid="true" aria-describedby="erro-{{ nome }}"{% endif -%}
+{%- endmacro %}
+
+{% block conteudo %}
+{% if aviso %}<p class="aviso" role="status">{{ icone("check", 18) }} {{ "Conta salva." if aviso == "salva" else aviso }}</p>{% endif %}
+
+<div class="grade grade-contas">
+  <section class="cartao lista-contas">
+    <header class="cartao-topo">
+      <div>
+        <h2>Contas cadastradas</h2>
+        <p class="rotulo">Na ordem em que aparecem no Financeiro</p>
+      </div>
+      <a class="link-acao" href="/financeiro">Ir para o Financeiro {{ icone("direita", 16) }}</a>
+    </header>
+    {% if contas %}
+    <ul class="lista rolagem">
+      {% for c in contas %}
+      <li class="linha-conta-cadastro{% if edicao and edicao.id == c.id %} ativa{% endif %}">
+        <div>
+          <strong>{{ c.nome }}</strong>
+          <small class="suave">{{ ROTULO_ENTRADA[c.entrada] }}
+            {%- if c.entrada == EntradaConta.TRANSFERENCIA %}: {{ c.rotulo_fixo }} de {{ c.valor_fixo_centavos | reais }},
+            vindo da conta {{ (contas | selectattr("id", "equalto", c.origem_id) | first).nome }}{% endif %}</small>
+        </div>
+        <a class="botao-icone" href="/financeiro/contas/{{ c.id }}" aria-label="Editar a conta {{ c.nome }}">{{ icone("lapis", 16) }}</a>
+        <form method="post" action="/financeiro/contas/{{ c.id }}/remover" onsubmit="return confirm(this.dataset.confirmar)"
+              data-confirmar="Remover a conta {{ c.nome }}? Os meses já registrados continuam guardados.">
+          <button type="submit" class="botao-icone" aria-label="Remover a conta {{ c.nome }}">{{ icone("lixeira", 16) }}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="vazio">{{ icone("financeiro", 32) }}<p>Nenhuma conta ainda. Comece pela conta onde cai o faturamento.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="cartao formulario form-conta">
+    <h2>{% if edicao %}Editar a conta {{ edicao.nome }}{% else %}Nova conta{% endif %}</h2>
+    <form method="post" action="{{ '/financeiro/contas/%d' % edicao.id if edicao else '/financeiro/contas' }}" novalidate>
+      <label class="inteiro">Nome da conta
+        <input name="nome" value="{{ dados.nome or '' }}" placeholder="Ex.: o nome do banco" autocomplete="off"{{ invalido("nome") }}>
+        {{ campo_erro("nome") }}
+      </label>
+
+      <fieldset class="opcoes-entrada inteiro">
+        <legend>Como o dinheiro entra nesta conta?</legend>
+        {% for e in EntradaConta %}
+        <label><input type="radio" name="entrada" value="{{ e.value }}"{% if dados.entrada == e.value %} checked{% endif %}>
+          {{ ROTULO_ENTRADA[e] }}</label>
+        {% endfor %}
+        {{ campo_erro("entrada") }}
+      </fieldset>
+
+      <div class="campos-transferencia inteiro" data-so-transferencia>
+        {% set outras = contas | rejectattr("id", "equalto", edicao.id if edicao else none) | list %}
+        <label>De qual conta sai
+          <select name="origem_id"{{ invalido("origem_id") }}>
+            <option value="">Escolha a conta</option>
+            {% for c in outras %}
+            <option value="{{ c.id }}"{% if dados.origem_id == c.id | string %} selected{% endif %}>{{ c.nome }}</option>
+            {% endfor %}
+          </select>
+          {{ campo_erro("origem_id") }}
+          {% if not outras %}<small class="suave">Cadastre antes a conta de onde o dinheiro sai.</small>{% endif %}
+        </label>
+        <label>Valor por mês
+          <span class="campo-dinheiro"><span aria-hidden="true">R$</span><input name="valor" inputmode="decimal" autocomplete="off"
+            placeholder="0,00" value="{{ dados.valor or '' }}"{{ invalido("valor") }}></span>
+          {{ campo_erro("valor") }}
+        </label>
+        <label>Nome desse valor
+          <input name="rotulo" value="{{ dados.rotulo or '' }}" placeholder="Salário" autocomplete="off">
+        </label>
+      </div>
+
+      <footer class="acoes inteiro">
+        {% if edicao %}<a class="botao-contorno" href="/financeiro/contas">Cancelar</a>{% endif %}
+        <button type="submit" class="botao-primario">{% if edicao %}Salvar alterações{% else %}Adicionar conta{% endif %}</button>
+      </footer>
+    </form>
+  </section>
+</div>
+
+<script>
+  // Os campos do valor fixo só aparecem para quem escolheu "valor fixo de outra conta".
+  const blocoFixo = document.querySelector("[data-so-transferencia]");
+  function mostrarCampos() {
+    const escolhida = document.querySelector("input[name=entrada]:checked");
+    blocoFixo.hidden = !escolhida || escolhida.value !== "transferencia";
+  }
+  document.querySelectorAll("input[name=entrada]").forEach((el) => el.addEventListener("change", mostrarCampos));
+  mostrarCampos();
+</script>
+{% endblock %}

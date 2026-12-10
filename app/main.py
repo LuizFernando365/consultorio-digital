@@ -15,9 +15,10 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 from sqlmodel import Session, select
 
-from app import acesso, anexos, backup, config, ditado, financeiro, migracao, preparo, servicos
+from app import acesso, anexos, backup, config, contas, ditado, financeiro, migracao, preparo, servicos
 from app.db import engine_padrao, obter_sessao
-from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, StatusPagamento, Usuaria
+from app.models import (ContaFinanceira, Despesa, EntradaConta, EventoAcesso, OrigemSessao, Paciente, Sessao,
+                        StatusPaciente, StatusPagamento, Transferencia, Usuaria)
 
 PASTA = Path(__file__).parent
 
@@ -74,6 +75,7 @@ telas.env.filters.update(
     tamanho=anexos.tamanho_legivel,
     reais=financeiro.reais,
     valor_campo=financeiro.valor_para_campo,
+    reais_sinal=financeiro.reais_com_sinal,
 )
 telas.env.globals.update(
     MESES=servicos.MESES,
@@ -704,6 +706,182 @@ def relatorio_mensal(request: Request, s: Banco, mes: str | None = None):
         mes_seguinte=servicos.mes_seguinte(inicio),
         e_mes_atual=inicio == hoje.replace(day=1),
     )
+
+
+# ---------- finanças da terapeuta (ADR 0018) ----------
+
+def _tela_financeiro(request: Request, s: Session, mes: date, status_code: int = 200, **extra) -> HTMLResponse:
+    hoje = date.today()
+    extra.setdefault("dialogo", None)
+    extra.setdefault("aviso", "")
+    return tela(
+        request, "financeiro.html", status_code,
+        pagina="financeiro",
+        painel=contas.mes_na_tela(s, mes),
+        tem_contas=bool(contas.contas_ativas(s)),
+        mes_anterior=servicos.mes_anterior(mes),
+        mes_seguinte=servicos.mes_seguinte(mes),
+        e_mes_atual=mes == hoje.replace(day=1),
+        **extra,
+    )
+
+
+def _ir_para_mes(mes: date, ancora: str = "") -> RedirectResponse:
+    return RedirectResponse(f"/financeiro?mes={mes.strftime('%Y-%m')}{ancora}", status_code=303)
+
+
+@app.get("/financeiro", response_class=HTMLResponse)
+def ver_financeiro(request: Request, s: Banco, mes: str | None = None, aviso: str = ""):
+    hoje = date.today()
+    escolhido = min(ler_mes(mes, hoje), hoje.replace(day=1))  # o mês que ainda não chegou não existe
+    contas.abrir_mes_atual(s, hoje)
+    return _tela_financeiro(request, s, escolhido, aviso=aviso)
+
+
+def _tela_contas(request: Request, s: Session, conta: ContaFinanceira | None, dados: dict, erros: dict,
+                 status_code: int = 200, aviso: str = "") -> HTMLResponse:
+    return tela(request, "financeiro_contas.html", status_code, pagina="financeiro", contas=contas.contas_ativas(s),
+                edicao=conta, dados=dados, erros=erros, aviso=aviso,
+                ROTULO_ENTRADA=contas.ROTULO_ENTRADA, EntradaConta=EntradaConta)
+
+
+def _dados_da_conta(c: ContaFinanceira) -> dict:
+    return dict(nome=c.nome, entrada=c.entrada.value, origem_id=str(c.origem_id or ""),
+                valor=financeiro.valor_para_campo(c.valor_fixo_centavos), rotulo=c.rotulo_fixo or "")
+
+
+def _conta_ou_404(s: Session, conta_id: int) -> ContaFinanceira:
+    conta = s.get(ContaFinanceira, conta_id)
+    if conta is None or not conta.ativa:
+        raise HTTPException(404, "Conta não encontrada.")
+    return conta
+
+
+@app.get("/financeiro/contas", response_class=HTMLResponse)
+def tela_contas(request: Request, s: Banco, aviso: str = ""):
+    return _tela_contas(request, s, None, {"entrada": "nenhuma", "rotulo": contas.ROTULO_FIXO_PADRAO}, {}, aviso=aviso)
+
+
+@app.get("/financeiro/contas/{conta_id}", response_class=HTMLResponse)
+def tela_editar_conta(request: Request, s: Banco, conta_id: int):
+    conta = _conta_ou_404(s, conta_id)
+    return _tela_contas(request, s, conta, _dados_da_conta(conta), {})
+
+
+@app.post("/financeiro/contas", response_class=HTMLResponse)
+@app.post("/financeiro/contas/{conta_id}", response_class=HTMLResponse)
+def salvar_conta(
+    request: Request,
+    s: Banco,
+    conta_id: int | None = None,
+    nome: Annotated[str, Form()] = "",
+    entrada: Annotated[str, Form()] = "",
+    origem_id: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+    rotulo: Annotated[str, Form()] = "",
+):
+    conta = _conta_ou_404(s, conta_id) if conta_id is not None else None
+    erros, dados = contas.validar_conta(s, nome, entrada, origem_id, valor, rotulo, conta_id)
+    if erros:
+        enviado = dict(nome=nome, entrada=entrada, origem_id=origem_id, valor=valor, rotulo=rotulo)
+        return _tela_contas(request, s, conta, enviado, erros, 422)
+    contas.salvar_conta(s, conta or ContaFinanceira(nome=dados.nome), dados, date.today())
+    return RedirectResponse("/financeiro/contas?aviso=salva", status_code=303)
+
+
+@app.post("/financeiro/contas/{conta_id}/remover")
+def remover_conta(s: Banco, conta_id: int):
+    mensagem = contas.remover_conta(s, _conta_ou_404(s, conta_id), date.today())
+    return RedirectResponse(f"/financeiro/contas?aviso={quote(mensagem)}", status_code=303)
+
+
+def _despesa_ou_404(s: Session, despesa_id: int) -> Despesa:
+    despesa = s.get(Despesa, despesa_id)
+    if despesa is None:
+        raise HTTPException(404, "Despesa não encontrada.")
+    return despesa
+
+
+@app.post("/financeiro/despesas", response_class=HTMLResponse)
+@app.post("/financeiro/despesas/{despesa_id}", response_class=HTMLResponse)
+def salvar_despesa(
+    request: Request,
+    s: Banco,
+    despesa_id: int | None = None,
+    conta_id: Annotated[str, Form()] = "",
+    mes: Annotated[str, Form()] = "",
+    nome: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+    tipo: Annotated[str, Form()] = "",
+    descricao: Annotated[str, Form()] = "",
+):
+    """O pop-up de adicionar ou editar despesa."""
+    despesa = _despesa_ou_404(s, despesa_id) if despesa_id is not None else None
+    if despesa is None:
+        conta = s.get(ContaFinanceira, int(conta_id)) if conta_id.isdigit() else None
+        mes_ = ler_mes(mes, date.today())
+        if conta is None or not contas.mes_aberto(s, mes_):
+            raise HTTPException(422, "Conta ou mês inválido.")
+    else:
+        conta, mes_ = s.get(ContaFinanceira, despesa.conta_id), despesa.mes
+    erros, centavos = contas.validar_despesa(nome, valor, tipo, descricao)
+    if erros:
+        dialogo = dict(despesa_id=despesa_id or "", conta_id=conta.id, conta_nome=conta.nome, nome=nome, valor=valor,
+                       tipo=tipo, descricao=descricao, erros=erros)
+        return _tela_financeiro(request, s, mes_, 422, dialogo=dialogo)
+    despesa = despesa or Despesa(conta_id=conta.id, mes=mes_, nome="", valor_centavos=0)
+    despesa.nome, despesa.valor_centavos = " ".join(nome.split()), centavos
+    despesa.fixa, despesa.descricao = tipo == "fixa", descricao.strip() or None
+    s.add(despesa)
+    s.commit()
+    return _ir_para_mes(mes_, f"#conta-{conta.id}")
+
+
+def _erro_campo(mensagem: str) -> JSONResponse:
+    return JSONResponse({"erro": mensagem}, status_code=422)
+
+
+@app.post("/financeiro/despesas/{despesa_id}/rapido")
+def salvar_despesa_na_linha(
+    s: Banco,
+    despesa_id: int,
+    nome: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+):
+    """Nome e valor digitados direto na linha: salva sem recarregar a tela."""
+    despesa = _despesa_ou_404(s, despesa_id)
+    erros, centavos = contas.validar_despesa(nome, valor, "fixa" if despesa.fixa else "variavel")
+    if erros:
+        return _erro_campo(erros.get("valor") or erros["nome"])
+    despesa.nome, despesa.valor_centavos = " ".join(nome.split()), centavos
+    s.add(despesa)
+    s.commit()
+    return Response(status_code=204)
+
+
+@app.post("/financeiro/despesas/{despesa_id}/excluir")
+def excluir_despesa(s: Banco, despesa_id: int):
+    despesa = _despesa_ou_404(s, despesa_id)
+    mes, conta_id = despesa.mes, despesa.conta_id
+    s.delete(despesa)
+    s.commit()
+    return _ir_para_mes(mes, f"#conta-{conta_id}")
+
+
+@app.post("/financeiro/transferencias/{transferencia_id}/valor")
+def salvar_valor_fixo(s: Banco, transferencia_id: int, valor: Annotated[str, Form()] = ""):
+    """O valor fixo (ex.: salário) editado na conta de onde ele sai."""
+    transferencia = s.get(Transferencia, transferencia_id)
+    if transferencia is None:
+        raise HTTPException(404, "Valor não encontrado.")
+    try:
+        centavos = financeiro.ler_valor(valor)
+    except ValueError as erro:
+        return _erro_campo(str(erro))
+    if centavos is None:
+        return _erro_campo("Informe o valor.")
+    contas.mudar_valor_fixo(s, transferencia, centavos, date.today())
+    return Response(status_code=204)
 
 
 # ---------- ditado (ADR 0006) ----------

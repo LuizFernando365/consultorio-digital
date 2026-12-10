@@ -723,3 +723,93 @@ button.botao-contorno:hover { background: var(--petroleo-claro); }
 .correcao .observacao { margin-bottom: 4px; }
 .corrigir-sessao { margin: 2px 0 0; font-size: 0.85rem; }
 .corrigir-sessao a { color: var(--texto-suave); }
+
+/* ---------- Financeiro (ADR 0018) ---------- */
+.financeiro-topo { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: 14px; }
+.total-mes { display: flex; align-items: baseline; gap: 10px; color: var(--texto-suave); font-size: 0.9rem; }
+.total-mes strong { color: var(--texto); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.acoes-financeiro { display: flex; gap: 10px; }
+.acoes-financeiro .botao-contorno { gap: 6px; width: auto; margin: 0; }
+.contas-mes {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--espaco);
+  align-items: start; overflow-y: auto; min-height: 0; flex: 1;
+}
+.conta-financeira { gap: 10px; }
+.conta-financeira h2 { font-size: 1.2rem; }
+.linhas-conta { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.linha-conta {
+  list-style: none; margin: 0; padding: 8px 0; border-bottom: 1px dashed var(--linha);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
+  transition: background 0.3s;
+}
+.linha-conta.salvo { background: var(--petroleo-claro); }
+.linha-conta.vazia { display: block; font-size: 0.88rem; }
+.linha-nome { display: flex; flex-direction: column; min-width: 0; font-weight: 500; }
+.linha-nome small { font-size: 0.78rem; font-weight: 400; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.linha-nome .pilula { font-size: 0.7rem; padding: 1px 8px; }
+.linha-conta.entrada .linha-valor { grid-column: 2 / -1; text-align: right; color: var(--petroleo); font-variant-numeric: tabular-nums; }
+.linha-conta.saida { color: var(--dourado-escuro); }
+.campo-nome, .campo-dinheiro input {
+  margin: 0 !important; height: 34px; padding: 4px 8px !important; font-size: 0.92rem;
+  background: transparent !important; border: 1px solid transparent !important;
+}
+.campo-nome { font-weight: 500; width: calc(100% + 9px); margin-left: -9px !important; }
+.campo-nome:hover, .campo-dinheiro input:hover { border-color: var(--linha) !important; }
+.campo-nome:focus, .campo-dinheiro input:focus { background: var(--branco) !important; border-color: var(--petroleo-medio) !important; }
+.campo-dinheiro { display: inline-flex; align-items: center; gap: 2px; justify-self: end; color: var(--texto-suave); font-size: 0.88rem; }
+.valor-linha { width: auto; field-sizing: content; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--texto); }
+.campo-dinheiro input[aria-invalid="true"], .campo-nome[aria-invalid="true"] { border-color: var(--erro) !important; }
+.linha-acoes { display: flex; gap: 2px; }
+.linha-acoes form { margin: 0; }
+.botao-icone {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 50%;
+  border: 0; background: transparent; color: var(--texto-suave); cursor: pointer;
+}
+.botao-icone:hover { background: var(--petroleo-claro); color: var(--petroleo); }
+.erro-linha { grid-column: 1 / -1; color: var(--erro); font-size: 0.8rem; font-weight: 500; }
+.erro-linha:empty { display: none; }
+.adicionar-despesa { width: auto; align-self: flex-start; gap: 6px; padding: 0.35rem 0.9rem; font-size: 0.86rem; margin: 0; }
+.total-conta {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  border-top: 2px solid var(--petroleo-claro); padding-top: 10px; margin-top: 2px; font-weight: 600;
+}
+.total-conta strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--petroleo); }
+.total-conta strong.negativo { color: var(--erro); }
+.dialogo-despesa article { max-width: 460px; border-radius: var(--raio); padding: 24px; background: var(--branco); }
+.dialogo-despesa article > header { background: transparent; border: 0; padding: 0; margin: 0 0 14px; }
+.dialogo-despesa label { font-weight: 600; font-size: 0.9rem; }
+.dialogo-despesa .campo-dinheiro { display: flex; justify-self: stretch; font-size: 0.95rem; }
+.dialogo-despesa .campo-dinheiro input {
+  flex: 1; height: auto; padding: 0.6rem 0.8rem !important; background: var(--campo) !important; margin: 6px 0 14px !important;
+}
+.dialogo-despesa input, .dialogo-despesa textarea { margin-top: 6px; font-weight: 400; }
+.dialogo-despesa .segmentado small { flex-basis: 100%; font-weight: 400; }
+.dialogo-despesa .erro { margin-top: -6px; }
+.grade-contas { grid-template-rows: minmax(0, 1fr); }
+.lista-contas { grid-column: span 2; }
+.form-conta { grid-column: span 2; overflow-y: auto; }
+.linha-conta-cadastro {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px;
+  padding: 10px 4px; border-bottom: 1px solid var(--linha);
+}
+.linha-conta-cadastro.ativa { background: var(--petroleo-claro); border-radius: var(--raio-pequeno); }
+.linha-conta-cadastro small { display: block; font-size: 0.82rem; }
+.linha-conta-cadastro form { margin: 0; }
+.opcoes-entrada { border: 0; padding: 0; margin: 0 0 8px; }
+.opcoes-entrada legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+.opcoes-entrada label { font-weight: 400; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.opcoes-entrada input { margin: 0 !important; }
+.campos-transferencia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; }
+.campos-transferencia[hidden] { display: none; }
+.form-conta .campo-dinheiro { display: flex; justify-self: stretch; }
+.form-conta .campo-dinheiro input { flex: 1; }
+.form-conta .campo-dinheiro input { height: auto; padding: 0.6rem 0.8rem !important; background: var(--campo) !important; margin-top: 6px !important; }
+
+@media print {
+  .contas-mes { display: block; overflow: visible; }
+  .conta-financeira { break-inside: avoid; margin-bottom: 18px; border-bottom: 1px solid #ccc; border-radius: 0; padding-bottom: 12px; }
+  .campo-nome, .campo-dinheiro input { border: 0 !important; padding: 0 !important; height: auto; color: #000; }
+  .campo-nome { margin-left: 0 !important; width: 100%; }
+  .linha-conta { padding: 5px 0; }
+  .financeiro-topo { padding: 0 0 12px; }
+}

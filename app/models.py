@@ -1,4 +1,5 @@
-"""Tabelas do banco: Usuaria, RegistroAcesso, RegistroBackup, Paciente, Sessao (com pagamento), Anexo e PreparoSessao."""
+"""Tabelas do banco: Usuaria, RegistroAcesso, RegistroBackup, Paciente, Sessao (com pagamento), Anexo, PreparoSessao
+e as finanças da terapeuta (ContaFinanceira, MesFinanceiro, Despesa, Transferencia)."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -133,3 +134,56 @@ class PreparoSessao(SQLModel, table=True):
     retomar: str = ""  # um ponto por linha: coisas que o paciente trouxe e ficaram em aberto
     sugestoes: str = ""  # um ponto por linha: focos sugeridos para a próxima sessão
     usada_na_sessao_id: int | None = Field(default=None, foreign_key="sessao.id", index=True)
+
+
+# ---------- finanças da terapeuta (ADR 0018) ----------
+# Nada aqui é dado de paciente: são as contas e despesas dela. O sistema começa sem nenhuma conta.
+
+class EntradaConta(str, Enum):
+    """De onde vem o dinheiro que entra na conta, todo mês."""
+
+    FATURAMENTO = "faturamento"  # as sessões pagas no mês (só uma conta pode ter)
+    TRANSFERENCIA = "transferencia"  # um valor fixo que sai de outra conta (ex.: o salário)
+    NENHUMA = "nenhuma"  # a conta só paga despesas
+
+
+class ContaFinanceira(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    nome: str  # ex.: "C6 Bank"
+    entrada: EntradaConta = EntradaConta.NENHUMA
+    # Só para TRANSFERENCIA: de qual conta sai, quanto (o padrão de cada mês) e com que nome aparece.
+    origem_id: int | None = Field(default=None, foreign_key="contafinanceira.id")
+    valor_fixo_centavos: int | None = None
+    rotulo_fixo: str | None = None  # ex.: "Salário"
+    # Conta removida que já tem histórico só sai dos meses seguintes; os meses passados continuam iguais.
+    ativa: bool = True
+    criado_em: datetime = Field(default_factory=agora)
+
+
+class MesFinanceiro(SQLModel, table=True):
+    """Marca que o mês já foi aberto: as despesas fixas do mês anterior já foram copiadas para ele."""
+
+    mes: date = Field(primary_key=True)  # sempre o dia 1
+    criado_em: datetime = Field(default_factory=agora)
+
+
+class Despesa(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    conta_id: int = Field(foreign_key="contafinanceira.id", index=True)
+    mes: date = Field(index=True)  # sempre o dia 1
+    nome: str
+    valor_centavos: int
+    fixa: bool = False  # fixa: volta no mês seguinte; variável: só neste mês
+    descricao: str | None = None
+    criado_em: datetime = Field(default_factory=agora)
+
+
+class Transferencia(SQLModel, table=True):
+    """O valor fixo do mês que sai de uma conta e entra em outra (ex.: salário do C6 para o Inter)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    mes: date = Field(index=True)  # sempre o dia 1
+    origem_id: int = Field(foreign_key="contafinanceira.id")
+    destino_id: int = Field(foreign_key="contafinanceira.id")
+    rotulo: str
+    valor_centavos: int
