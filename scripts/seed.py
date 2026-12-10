@@ -41,6 +41,7 @@ def popular(sessao_db: Session, n_pacientes: int = 50, semente: int = 42) -> Non
             responsavel=f"{fake.first_name()} {fake.last_name()}" if idade(nascimento, hoje) < 18 else None,
             data_inicio=inicio,
             status=status,
+            endereco=f"{fake.street_address()}, {fake.bairro()}, {fake.city()}",
         )
         sessao_db.add(paciente)
         sessao_db.flush()  # gera o id do paciente

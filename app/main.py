@@ -325,12 +325,14 @@ def criar_paciente(
     contato: Annotated[str, Form()] = "",
     responsavel: Annotated[str, Form()] = "",
     data_inicio: Annotated[str, Form()] = "",
+    endereco: Annotated[str, Form()] = "",
 ):
     hoje = date.today()
     nasc, inicio_ = ler_data(nascimento), ler_data(data_inicio)
     erros = servicos.validar_paciente(nome, nasc, contato, responsavel, inicio_, hoje)
     if erros:
-        dados = dict(nome=nome, nascimento=nascimento, contato=contato, responsavel=responsavel, data_inicio=data_inicio)
+        dados = dict(nome=nome, nascimento=nascimento, contato=contato, responsavel=responsavel, data_inicio=data_inicio,
+                     endereco=endereco)
         return tela(request, "paciente_form.html", 422, pagina="novo_paciente", dados=dados, erros=erros,
                     recentes=servicos.pacientes_recentes(s))
     paciente = Paciente(
@@ -338,11 +340,16 @@ def criar_paciente(
         nascimento=nasc,
         contato=contato.strip(),
         responsavel=responsavel.strip() or None,
+        endereco=_texto_ou_nada(endereco),
         data_inicio=inicio_,
     )
     s.add(paciente)
     s.commit()
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=paciente", status_code=303)
+
+
+def _texto_ou_nada(texto: str) -> str | None:
+    return " ".join(texto.split()) or None
 
 
 def _paciente_ou_404(s: Session, paciente_id: int) -> Paciente:
@@ -363,7 +370,7 @@ def _tela_editar(request: Request, s: Session, paciente: Paciente, dados: dict, 
 def editar_paciente(request: Request, s: Banco, paciente_id: int):
     p = _paciente_ou_404(s, paciente_id)
     dados = dict(nome=p.nome, nascimento=p.nascimento.isoformat(), contato=p.contato, responsavel=p.responsavel or "",
-                 data_inicio=p.data_inicio.isoformat(), status=p.status.value)
+                 data_inicio=p.data_inicio.isoformat(), status=p.status.value, endereco=p.endereco or "")
     return _tela_editar(request, s, p, dados, {})
 
 
@@ -378,6 +385,7 @@ def salvar_paciente(
     responsavel: Annotated[str, Form()] = "",
     data_inicio: Annotated[str, Form()] = "",
     status: Annotated[str, Form()] = "",
+    endereco: Annotated[str, Form()] = "",
 ):
     """Salva a edição do cadastro. O paciente nunca é apagado: "sair" é mudar o status."""
     p = _paciente_ou_404(s, paciente_id)
@@ -387,12 +395,13 @@ def salvar_paciente(
         erros["status"] = "Escolha o status."
     if erros:
         dados = dict(nome=nome, nascimento=nascimento, contato=contato, responsavel=responsavel,
-                     data_inicio=data_inicio, status=status)
+                     data_inicio=data_inicio, status=status, endereco=endereco)
         return _tela_editar(request, s, p, dados, erros, 422)
     p.nome = " ".join(nome.split())
     p.nascimento, p.data_inicio = nasc, inicio_
     p.contato = contato.strip()
     p.responsavel = responsavel.strip() or None
+    p.endereco = _texto_ou_nada(endereco)
     p.status = StatusPaciente(status)
     s.add(p)
     s.commit()

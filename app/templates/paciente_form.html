@@ -38,6 +38,10 @@
         <input name="responsavel" id="responsavel" value="{{ dados.responsavel or '' }}"{{ invalido("responsavel") }}>
         {{ campo_erro("responsavel") }}
       </label>
+      <label class="inteiro">Endereço <span class="suave">(opcional)</span>
+        <input name="endereco" value="{{ dados.endereco or '' }}" autocomplete="off"
+               placeholder="Rua, número, complemento, bairro, cidade">
+      </label>
 
       {% if edicao %}
       <fieldset class="segmentado inteiro">

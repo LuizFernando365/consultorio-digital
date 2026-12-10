@@ -27,6 +27,7 @@
       <dt>Nascimento</dt><dd>{{ paciente.nascimento | data_br }}</dd>
       <dt>Contato</dt><dd>{{ paciente.contato }}</dd>
       {% if paciente.responsavel %}<dt>Responsável</dt><dd>{{ paciente.responsavel }}</dd>{% endif %}
+      {% if paciente.endereco %}<dt>Endereço</dt><dd>{{ paciente.endereco }}</dd>{% endif %}
       <dt>Início</dt><dd>{{ paciente.data_inicio | data_br }}</dd>
     </dl>
 

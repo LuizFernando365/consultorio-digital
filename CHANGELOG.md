@@ -7,6 +7,10 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ## [Unreleased]
 
+### Adicionado
+
+- Endereço do paciente, opcional, no cadastro, na edição e na ficha.
+
 ## [1.0.0] - 2026-12-10
 
 Primeira versão estável, com todo o escopo do v1 pronto para o piloto.

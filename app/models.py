@@ -72,6 +72,7 @@ class Paciente(SQLModel, table=True):
     nascimento: date
     contato: str
     responsavel: str | None = None  # obrigatório na prática se for menor de idade
+    endereco: str | None = None  # opcional: pacientes cadastrados antes dele não têm
     data_inicio: date
     # Paciente nunca é apagado: só muda de status.
     status: StatusPaciente = StatusPaciente.ATIVO
