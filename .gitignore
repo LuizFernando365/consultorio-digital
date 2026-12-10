@@ -35,6 +35,9 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
 
 # ==== EMPACOTAMENTO (PyInstaller) ====
 build/
@@ -44,9 +47,13 @@ dist/
 
 # Log do executável (fica ao lado do .exe)
 logs/
+*.log
 
 # ==== MODELOS DE IA (arquivos grandes) ====
 modelos/
+
+# ==== JAVASCRIPT (se um dia houver) ====
+node_modules/
 
 # ==== EDITOR / SISTEMA ====
 .vscode/

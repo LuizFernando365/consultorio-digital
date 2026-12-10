@@ -46,6 +46,7 @@ Backup diário automático no Google Drive da usuária com rclone (camada `crypt
 
 - Usuário é iniciante e quer aprender: explicar em português, de forma curta, o que cada passo faz e por quê.
 - Commits pequenos com mensagem clara em português.
+- Desenvolvimento na branch `dev`; a `main` só recebe versões fechadas, com tag `vX.Y.Z` e registro no `CHANGELOG.md` (ADR 0017).
 - Escrever teste para cada funcionalidade.
 - Registrar decisões importantes em `docs/decisoes/` (formato ADR) e um diário curto por sessão de trabalho em `docs/diario/AAAA-MM-DD.md`.
 - Antes de instalar biblioteca nova, explicar para que serve.

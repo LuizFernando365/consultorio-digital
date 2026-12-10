@@ -1,6 +1,46 @@
 # Consultório Digital
 
-Prontuário local para terapeuta. Veja [CLAUDE.md](CLAUDE.md) para regras e escopo.
+**Versão 1.0.0** · [O que mudou em cada versão](CHANGELOG.md)
+
+Prontuário local para uma terapeuta. Roda no notebook dela e é usado pelo navegador, em `localhost`.
+Nenhum dado de paciente sai do computador: o banco é criptografado, e o ditado e a IA rodam localmente.
+Regras e escopo em [CLAUDE.md](CLAUDE.md).
+
+## O que o sistema faz
+
+- Cadastro de pacientes, com status ativo, alta ou arquivo. Ninguém é apagado.
+- Registro de sessões, inclusive de datas antigas, para migrar as fichas do papel.
+- Ditado: a terapeuta fala e o texto aparece no campo da sessão.
+- Correção de sessão como nova entrada. O texto original nunca muda.
+- Anexos (PDF, JPG, PNG) por paciente ou por sessão.
+- Valor e pagamento por sessão, ganhos do mês e relatório mensal.
+- Preparação da sessão com IA local: resumo, pontos para retomar e sugestões.
+- Login com senha, bloqueio por inatividade e log de acesso.
+- Backup diário criptografado no Google Drive.
+- Executável para Windows e instalador pelo pendrive.
+
+## Tecnologias
+
+| Parte | Tecnologia |
+| --- | --- |
+| Linguagem | Python 3.12 |
+| Servidor web | FastAPI + Uvicorn |
+| Telas | Jinja2 + HTMX + Pico CSS |
+| Banco | SQLite criptografado (SQLCipher), SQLModel e migrações com Alembic |
+| Ditado | faster-whisper (modelo `small`, português) |
+| IA local | Ollama + `gemma3:4b` |
+| Senha | Argon2id (`argon2-cffi`) |
+| Backup | rclone com a camada `crypt` |
+| Testes | pytest + Faker pt_BR |
+| Empacotamento | PyInstaller |
+
+## Pré-requisitos
+
+- Windows 10 ou 11.
+- Python 3.12, para desenvolvimento. O executável não precisa de Python.
+- Microsoft Visual C++ Redistributable 2015–2022 (x64), para o ditado.
+- Opcional: [Ollama](https://ollama.com) com o modelo `gemma3:4b`, para a preparação da sessão.
+- Opcional: [rclone](https://rclone.org), para o backup no Google Drive.
 
 ## Como rodar (Windows)
 
