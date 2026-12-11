@@ -47,6 +47,11 @@ def reais(centavos: int | None) -> str:
     return f"R$ {inteiro:,}".replace(",", ".") + f",{resto:02d}"
 
 
+def reais_com_sinal(centavos: int) -> str:
+    """Para saldos, que podem ficar negativos: -10000 -> "−R$ 100,00"."""
+    return ("−" if centavos < 0 else "") + reais(abs(centavos))
+
+
 def valor_para_campo(centavos: int | None) -> str:
     """Formato para devolver ao campo do formulário: 10000 -> "100,00"."""
     return "" if centavos is None else reais(centavos).removeprefix("R$ ")

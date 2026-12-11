@@ -15,9 +15,10 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile as StarletteUploadFile
 from sqlmodel import Session, select
 
-from app import acesso, anexos, backup, config, ditado, financeiro, migracao, preparo, servicos
+from app import acesso, anexos, backup, cadastro, config, contas, ditado, financeiro, migracao, preparo, servicos
 from app.db import engine_padrao, obter_sessao
-from app.models import EventoAcesso, OrigemSessao, Paciente, Sessao, StatusPaciente, StatusPagamento, Usuaria
+from app.models import (ContaFinanceira, EntradaConta, Lancamento, EventoAcesso, OrigemSessao, Paciente, Sessao,
+                        StatusPaciente, StatusPagamento, Transferencia, Usuaria)
 
 PASTA = Path(__file__).parent
 
@@ -74,6 +75,8 @@ telas.env.filters.update(
     tamanho=anexos.tamanho_legivel,
     reais=financeiro.reais,
     valor_campo=financeiro.valor_para_campo,
+    reais_sinal=financeiro.reais_com_sinal,
+    cpf=cadastro.formatar_cpf,
 )
 telas.env.globals.update(
     MESES=servicos.MESES,
@@ -85,6 +88,8 @@ telas.env.globals.update(
     timedelta=timedelta,
     OrigemSessao=OrigemSessao,
     StatusPagamento=StatusPagamento,
+    UFS=cadastro.UFS,
+    linhas_endereco=cadastro.linhas_endereco,
 )
 
 
@@ -307,8 +312,22 @@ def pacientes(request: Request, s: Banco, busca: str = "", status: str = "ativo"
 
 @app.get("/pacientes/novo", response_class=HTMLResponse)
 def novo_paciente(request: Request, s: Banco):
-    return tela(request, "paciente_form.html", pagina="novo_paciente", dados={}, erros={},
-                recentes=servicos.pacientes_recentes(s))
+    return _tela_novo(request, s, {}, {})
+
+
+def _listas_do_endereco(s: Session, dados: dict) -> dict:
+    return {"bairros": cadastro.bairros_usados(s), "cidades": cadastro.cidades_da_uf(dados.get("uf"))}
+
+
+def _tela_novo(request: Request, s: Session, dados: dict, erros: dict, status_code: int = 200) -> HTMLResponse:
+    return tela(request, "paciente_form.html", status_code, pagina="novo_paciente", dados=dados, erros=erros,
+                recentes=servicos.pacientes_recentes(s), **_listas_do_endereco(s, dados))
+
+
+@app.get("/pacientes/cidades", response_class=HTMLResponse)
+def cidades_do_estado(request: Request, uf: str = "", cidade: str = ""):
+    """Opções do campo Cidade: trocadas pelo HTMX quando a usuária escolhe o estado."""
+    return tela(request, "parciais/cidades.html", cidades=cadastro.cidades_da_uf(uf), selecionada=cidade)
 
 
 @app.get("/pacientes/semelhantes", response_class=HTMLResponse)
@@ -316,30 +335,31 @@ def semelhantes(request: Request, s: Banco, nome: str = ""):
     return tela(request, "parciais/semelhantes.html", nome=nome, pacientes=servicos.pacientes_semelhantes(s, nome))
 
 
+CAMPOS_PACIENTE = ("nome", "nascimento", "contato", "responsavel", "data_inicio", "status", "cpf", *cadastro.CAMPOS_ENDERECO)
+async def _formulario_paciente(request: Request) -> dict[str, str]:
+    formulario = await request.form()
+    return {campo: str(formulario.get(campo) or "") for campo in CAMPOS_PACIENTE}
+
+
+FormPaciente = Annotated[dict[str, str], Depends(_formulario_paciente)]
+
+
+def _validar_paciente(s: Session, f: dict[str, str], paciente_id: int | None = None) -> tuple[dict, dict]:
+    """Confere o formulário. Sem erros, devolve os valores prontos para o Paciente."""
+    nasc, inicio_ = ler_data(f["nascimento"]), ler_data(f["data_inicio"])
+    erros = servicos.validar_paciente(f["nome"], nasc, f["contato"], f["responsavel"], inicio_, date.today())
+    erros_doc, valores = cadastro.validar(s, f, paciente_id)
+    valores |= dict(nome=" ".join(f["nome"].split()), nascimento=nasc, data_inicio=inicio_,
+                    contato=f["contato"].strip(), responsavel=f["responsavel"].strip() or None)
+    return erros | erros_doc, valores
+
+
 @app.post("/pacientes", response_class=HTMLResponse)
-def criar_paciente(
-    request: Request,
-    s: Banco,
-    nome: Annotated[str, Form()] = "",
-    nascimento: Annotated[str, Form()] = "",
-    contato: Annotated[str, Form()] = "",
-    responsavel: Annotated[str, Form()] = "",
-    data_inicio: Annotated[str, Form()] = "",
-):
-    hoje = date.today()
-    nasc, inicio_ = ler_data(nascimento), ler_data(data_inicio)
-    erros = servicos.validar_paciente(nome, nasc, contato, responsavel, inicio_, hoje)
+def criar_paciente(request: Request, s: Banco, f: FormPaciente):
+    erros, valores = _validar_paciente(s, f)
     if erros:
-        dados = dict(nome=nome, nascimento=nascimento, contato=contato, responsavel=responsavel, data_inicio=data_inicio)
-        return tela(request, "paciente_form.html", 422, pagina="novo_paciente", dados=dados, erros=erros,
-                    recentes=servicos.pacientes_recentes(s))
-    paciente = Paciente(
-        nome=" ".join(nome.split()),
-        nascimento=nasc,
-        contato=contato.strip(),
-        responsavel=responsavel.strip() or None,
-        data_inicio=inicio_,
-    )
+        return _tela_novo(request, s, f, erros, 422)
+    paciente = Paciente(**valores)
     s.add(paciente)
     s.commit()
     return RedirectResponse(f"/pacientes/{paciente.id}?aviso=paciente", status_code=303)
@@ -355,7 +375,7 @@ def _paciente_ou_404(s: Session, paciente_id: int) -> Paciente:
 def _tela_editar(request: Request, s: Session, paciente: Paciente, dados: dict, erros: dict, status_code: int = 200):
     sessoes = servicos.sessoes_do_paciente(s, paciente.id)  # da mais recente para a mais antiga
     return tela(request, "paciente_form.html", status_code, pagina="pacientes", edicao=paciente, dados=dados,
-                erros=erros, sessoes=sessoes,
+                erros=erros, sessoes=sessoes, **_listas_do_endereco(s, dados),
                 dias_desde_ultima=(date.today() - sessoes[0].data_sessao).days if sessoes else None)
 
 
@@ -363,37 +383,22 @@ def _tela_editar(request: Request, s: Session, paciente: Paciente, dados: dict, 
 def editar_paciente(request: Request, s: Banco, paciente_id: int):
     p = _paciente_ou_404(s, paciente_id)
     dados = dict(nome=p.nome, nascimento=p.nascimento.isoformat(), contato=p.contato, responsavel=p.responsavel or "",
-                 data_inicio=p.data_inicio.isoformat(), status=p.status.value)
+                 data_inicio=p.data_inicio.isoformat(), status=p.status.value) | cadastro.campos_do_paciente(p)
     return _tela_editar(request, s, p, dados, {})
 
 
 @app.post("/pacientes/{paciente_id}", response_class=HTMLResponse)
-def salvar_paciente(
-    request: Request,
-    s: Banco,
-    paciente_id: int,
-    nome: Annotated[str, Form()] = "",
-    nascimento: Annotated[str, Form()] = "",
-    contato: Annotated[str, Form()] = "",
-    responsavel: Annotated[str, Form()] = "",
-    data_inicio: Annotated[str, Form()] = "",
-    status: Annotated[str, Form()] = "",
-):
+def salvar_paciente(request: Request, s: Banco, paciente_id: int, f: FormPaciente):
     """Salva a edição do cadastro. O paciente nunca é apagado: "sair" é mudar o status."""
     p = _paciente_ou_404(s, paciente_id)
-    nasc, inicio_ = ler_data(nascimento), ler_data(data_inicio)
-    erros = servicos.validar_paciente(nome, nasc, contato, responsavel, inicio_, date.today())
-    if status not in {e.value for e in StatusPaciente}:
+    erros, valores = _validar_paciente(s, f, p.id)
+    if f["status"] not in {e.value for e in StatusPaciente}:
         erros["status"] = "Escolha o status."
     if erros:
-        dados = dict(nome=nome, nascimento=nascimento, contato=contato, responsavel=responsavel,
-                     data_inicio=data_inicio, status=status)
-        return _tela_editar(request, s, p, dados, erros, 422)
-    p.nome = " ".join(nome.split())
-    p.nascimento, p.data_inicio = nasc, inicio_
-    p.contato = contato.strip()
-    p.responsavel = responsavel.strip() or None
-    p.status = StatusPaciente(status)
+        return _tela_editar(request, s, p, f, erros, 422)
+    for campo, valor in valores.items():
+        setattr(p, campo, valor)
+    p.status = StatusPaciente(f["status"])
     s.add(p)
     s.commit()
     return RedirectResponse(f"/pacientes/{p.id}?aviso=paciente_editado", status_code=303)
@@ -695,6 +700,186 @@ def relatorio_mensal(request: Request, s: Banco, mes: str | None = None):
         mes_seguinte=servicos.mes_seguinte(inicio),
         e_mes_atual=inicio == hoje.replace(day=1),
     )
+
+
+# ---------- finanças (ADR 0018) ----------
+
+def _tela_financeiro(request: Request, s: Session, mes: date, status_code: int = 200, **extra) -> HTMLResponse:
+    hoje = date.today()
+    extra.setdefault("dialogo", None)
+    extra.setdefault("aviso", "")
+    return tela(
+        request, "financeiro.html", status_code,
+        pagina="financeiro",
+        painel=contas.mes_na_tela(s, mes),
+        tem_contas=bool(contas.contas_ativas(s)),
+        mes_anterior=servicos.mes_anterior(mes),
+        mes_seguinte=servicos.mes_seguinte(mes),
+        e_mes_atual=mes == hoje.replace(day=1),
+        ROTULO_ENTRADA=contas.ROTULO_ENTRADA,
+        EntradaConta=EntradaConta,
+        **extra,
+    )
+
+
+def _ir_para_mes(mes: date, ancora: str = "") -> RedirectResponse:
+    return RedirectResponse(f"/financeiro?mes={mes.strftime('%Y-%m')}{ancora}", status_code=303)
+
+
+@app.get("/financeiro", response_class=HTMLResponse)
+def ver_financeiro(request: Request, s: Banco, mes: str | None = None, aviso: str = ""):
+    hoje = date.today()
+    escolhido = min(ler_mes(mes, hoje), hoje.replace(day=1))  # o mês que ainda não chegou não existe
+    contas.abrir_mes_atual(s, hoje)
+    return _tela_financeiro(request, s, escolhido, aviso=aviso)
+
+
+def _tela_contas(request: Request, s: Session, conta: ContaFinanceira | None, dados: dict, erros: dict,
+                 status_code: int = 200, aviso: str = "") -> HTMLResponse:
+    return tela(request, "financeiro_contas.html", status_code, pagina="financeiro", contas=contas.contas_ativas(s),
+                edicao=conta, dados=dados, erros=erros, aviso=aviso, ROTULO_ENTRADA=contas.ROTULO_ENTRADA,
+                AJUDA_ENTRADA=contas.AJUDA_ENTRADA, EntradaConta=EntradaConta)
+
+
+def _dados_da_conta(c: ContaFinanceira) -> dict:
+    return dict(nome=c.nome, entrada=c.entrada.value, origem_id=str(c.origem_id or ""),
+                valor=financeiro.valor_para_campo(c.valor_fixo_centavos), rotulo=c.rotulo_fixo or "")
+
+
+def _conta_ou_404(s: Session, conta_id: int) -> ContaFinanceira:
+    conta = s.get(ContaFinanceira, conta_id)
+    if conta is None or not conta.ativa:
+        raise HTTPException(404, "Conta não encontrada.")
+    return conta
+
+
+@app.get("/financeiro/contas", response_class=HTMLResponse)
+def tela_contas(request: Request, s: Banco, aviso: str = ""):
+    return _tela_contas(request, s, None, {"entrada": "nenhuma"}, {}, aviso=aviso)
+
+
+@app.get("/financeiro/contas/{conta_id}", response_class=HTMLResponse)
+def tela_editar_conta(request: Request, s: Banco, conta_id: int):
+    conta = _conta_ou_404(s, conta_id)
+    return _tela_contas(request, s, conta, _dados_da_conta(conta), {})
+
+
+@app.post("/financeiro/contas", response_class=HTMLResponse)
+@app.post("/financeiro/contas/{conta_id}", response_class=HTMLResponse)
+def salvar_conta(
+    request: Request,
+    s: Banco,
+    conta_id: int | None = None,
+    nome: Annotated[str, Form()] = "",
+    entrada: Annotated[str, Form()] = "",
+    origem_id: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+    rotulo: Annotated[str, Form()] = "",
+):
+    conta = _conta_ou_404(s, conta_id) if conta_id is not None else None
+    erros, dados = contas.validar_conta(s, nome, entrada, origem_id, valor, rotulo, conta_id)
+    if erros:
+        enviado = dict(nome=nome, entrada=entrada, origem_id=origem_id, valor=valor, rotulo=rotulo)
+        return _tela_contas(request, s, conta, enviado, erros, 422)
+    contas.salvar_conta(s, conta or ContaFinanceira(nome=dados.nome), dados, date.today())
+    return RedirectResponse("/financeiro/contas?aviso=salva", status_code=303)
+
+
+@app.post("/financeiro/contas/{conta_id}/remover")
+def remover_conta(s: Banco, conta_id: int):
+    mensagem = contas.remover_conta(s, _conta_ou_404(s, conta_id), date.today())
+    return RedirectResponse(f"/financeiro/contas?aviso={quote(mensagem)}", status_code=303)
+
+
+def _lancamento_ou_404(s: Session, lancamento_id: int) -> Lancamento:
+    lancamento = s.get(Lancamento, lancamento_id)
+    if lancamento is None:
+        raise HTTPException(404, "Lançamento não encontrado.")
+    return lancamento
+
+
+@app.post("/financeiro/lancamentos", response_class=HTMLResponse)
+@app.post("/financeiro/lancamentos/{lancamento_id}", response_class=HTMLResponse)
+def salvar_lancamento(
+    request: Request,
+    s: Banco,
+    lancamento_id: int | None = None,
+    conta_id: Annotated[str, Form()] = "",
+    mes: Annotated[str, Form()] = "",
+    natureza: Annotated[str, Form()] = "despesa",
+    nome: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+    tipo: Annotated[str, Form()] = "",
+    descricao: Annotated[str, Form()] = "",
+):
+    """O pop-up de adicionar ou editar uma despesa ou uma entrada."""
+    lancamento = _lancamento_ou_404(s, lancamento_id) if lancamento_id is not None else None
+    if lancamento is None:
+        conta = s.get(ContaFinanceira, int(conta_id)) if conta_id.isdigit() else None
+        mes_ = ler_mes(mes, date.today())
+        if conta is None or not contas.mes_aberto(s, mes_):
+            raise HTTPException(422, "Conta ou mês inválido.")
+        receita = natureza == "entrada"
+    else:
+        conta, mes_, receita = s.get(ContaFinanceira, lancamento.conta_id), lancamento.mes, lancamento.receita
+    erros, centavos = contas.validar_lancamento(nome, valor, tipo, descricao)
+    if erros:
+        dialogo = dict(lancamento_id=lancamento_id or "", conta_id=conta.id, conta_nome=conta.nome, receita=receita,
+                       nome=nome, valor=valor, tipo=tipo, descricao=descricao, erros=erros)
+        return _tela_financeiro(request, s, mes_, 422, dialogo=dialogo)
+    lancamento = lancamento or Lancamento(conta_id=conta.id, mes=mes_, nome="", valor_centavos=0, receita=receita)
+    lancamento.nome, lancamento.valor_centavos = " ".join(nome.split()), centavos
+    lancamento.fixa, lancamento.descricao = tipo == "fixa", descricao.strip() or None
+    s.add(lancamento)
+    s.commit()
+    return _ir_para_mes(mes_, f"#conta-{conta.id}")
+
+
+def _erro_campo(mensagem: str) -> JSONResponse:
+    return JSONResponse({"erro": mensagem}, status_code=422)
+
+
+@app.post("/financeiro/lancamentos/{lancamento_id}/rapido")
+def salvar_lancamento_na_linha(
+    s: Banco,
+    lancamento_id: int,
+    nome: Annotated[str, Form()] = "",
+    valor: Annotated[str, Form()] = "",
+):
+    """Nome e valor digitados direto na linha: salva sem recarregar a tela."""
+    lancamento = _lancamento_ou_404(s, lancamento_id)
+    erros, centavos = contas.validar_lancamento(nome, valor, "fixa" if lancamento.fixa else "variavel")
+    if erros:
+        return _erro_campo(erros.get("valor") or erros["nome"])
+    lancamento.nome, lancamento.valor_centavos = " ".join(nome.split()), centavos
+    s.add(lancamento)
+    s.commit()
+    return Response(status_code=204)
+
+
+@app.post("/financeiro/lancamentos/{lancamento_id}/excluir")
+def excluir_lancamento(s: Banco, lancamento_id: int):
+    lancamento = _lancamento_ou_404(s, lancamento_id)
+    mes, conta_id = lancamento.mes, lancamento.conta_id
+    s.delete(lancamento)
+    s.commit()
+    return _ir_para_mes(mes, f"#conta-{conta_id}")
+
+
+@app.post("/financeiro/transferencias/{transferencia_id}/valor")
+def salvar_valor_fixo(s: Banco, transferencia_id: int, valor: Annotated[str, Form()] = ""):
+    """A transferência fixa (ex.: salário) editada na conta de onde ela sai."""
+    transferencia = s.get(Transferencia, transferencia_id)
+    if transferencia is None:
+        raise HTTPException(404, "Valor não encontrado.")
+    try:
+        centavos = financeiro.ler_valor(valor)
+    except ValueError as erro:
+        return _erro_campo(str(erro))
+    if centavos is None:
+        return _erro_campo("Informe o valor.")
+    contas.mudar_valor_fixo(s, transferencia, centavos, date.today())
+    return Response(status_code=204)
 
 
 # ---------- ditado (ADR 0006) ----------

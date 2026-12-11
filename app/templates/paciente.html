@@ -27,6 +27,9 @@
       <dt>Nascimento</dt><dd>{{ paciente.nascimento | data_br }}</dd>
       <dt>Contato</dt><dd>{{ paciente.contato }}</dd>
       {% if paciente.responsavel %}<dt>Responsável</dt><dd>{{ paciente.responsavel }}</dd>{% endif %}
+      {% if paciente.cpf %}<dt>CPF</dt><dd>{{ paciente.cpf | cpf }}</dd>{% endif %}
+      {% set endereco = linhas_endereco(paciente) %}
+      {% if endereco %}<dt>Endereço</dt><dd>{% for linha in endereco %}{{ linha }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>{% endif %}
       <dt>Início</dt><dd>{{ paciente.data_inicio | data_br }}</dd>
     </dl>
 

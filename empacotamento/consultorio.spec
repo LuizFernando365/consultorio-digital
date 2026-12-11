@@ -12,6 +12,7 @@ ICONE = str(RAIZ / "empacotamento" / "icone.ico")
 arquivos = [
     (str(RAIZ / "app" / "templates"), "app/templates"),
     (str(RAIZ / "app" / "static"), "app/static"),
+    (str(RAIZ / "app" / "dados"), "app/dados"),  # lista de municípios por estado (IBGE)
     (str(RAIZ / "migracoes"), "migracoes"),  # o Alembic lê os .py das migrações do disco
     (str(RAIZ / "alembic.ini"), "."),
     (str(RAIZ / "LICENSE"), "."),

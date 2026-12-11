@@ -723,3 +723,169 @@ button.botao-contorno:hover { background: var(--petroleo-claro); }
 .correcao .observacao { margin-bottom: 4px; }
 .corrigir-sessao { margin: 2px 0 0; font-size: 0.85rem; }
 .corrigir-sessao a { color: var(--texto-suave); }
+
+/* ---------- Financeiro (ADR 0018) ----------
+   Hierarquia, do maior para o menor:
+   1. Conta: cartão próprio; nome em destaque e, embaixo, o que entra nela sozinho.
+   2. Grupo: Entradas, Transferências que saem, Despesas. Título pequeno em maiúsculas com o subtotal à direita;
+      26px entre grupos.
+   3. Linha: nome e detalhe à esquerda, valor à direita, 12px de respiro; lápis e lixeira discretos no fim.
+   4. Ações e resultado: o botão de adicionar fecha o seu grupo; o saldo fica numa faixa colorida no pé do
+      cartão, longe dos botões. */
+.financeiro-topo { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: 14px; }
+.total-mes { display: flex; align-items: baseline; gap: 10px; color: var(--texto-suave); font-size: 0.9rem; }
+.total-mes strong { color: var(--texto); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.acoes-financeiro { display: flex; gap: 10px; }
+.acoes-financeiro .botao-contorno { gap: 6px; width: auto; margin: 0; }
+.contas-mes {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--espaco);
+  align-items: start; overflow-y: auto; min-height: 0; flex: 1;
+}
+
+/* 1. Conta */
+.conta-financeira { gap: 26px; padding: 24px 26px 22px; }
+.conta-cabecalho {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--linha);
+}
+.conta-cabecalho h2 { font-size: 1.4rem; font-weight: 700; color: var(--petroleo-escuro); }
+.conta-tipo { margin-top: 2px; font-size: 0.82rem; color: var(--dourado-escuro); font-weight: 600; }
+
+/* 2. Grupo */
+.grupo-conta { display: flex; flex-direction: column; gap: 6px; }
+.grupo-titulo {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 2px;
+  font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--texto-suave);
+}
+.grupo-titulo strong { font-size: 0.86rem; letter-spacing: 0; text-transform: none; color: var(--texto); font-variant-numeric: tabular-nums; }
+.grupo-vazio { font-size: 0.88rem; padding: 6px 0; }
+
+/* 3. Linha */
+.linhas-conta { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.linha-conta {
+  list-style: none; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--linha);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  transition: background 0.3s;
+}
+.linha-conta:first-child { padding-top: 6px; }
+.linha-conta:last-child { border-bottom: 0; }
+.linha-conta.salvo { background: var(--petroleo-claro); }
+.linha-nome { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-weight: 500; font-size: 0.95rem; }
+.linha-nome small { font-size: 0.78rem; font-weight: 400; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.linha-nome .pilula { font-size: 0.7rem; padding: 1px 8px; }
+.linha-conta.automatica .linha-valor { grid-column: 2 / -1; text-align: right; color: var(--petroleo); font-variant-numeric: tabular-nums; }
+.linha-conta.saida .linha-nome { color: var(--dourado-escuro); }
+.campo-nome, .campo-dinheiro input {
+  margin: 0 !important; height: 34px; padding: 4px 8px !important; font-size: 0.95rem;
+  background: transparent !important; border: 1px solid transparent !important;
+}
+.campo-nome { font-weight: 500; width: calc(100% + 9px); margin-left: -9px !important; }
+.campo-nome:hover, .campo-dinheiro input:hover { border-color: var(--linha) !important; }
+.campo-nome:focus, .campo-dinheiro input:focus { background: var(--branco) !important; border-color: var(--petroleo-medio) !important; }
+.campo-dinheiro { display: inline-flex; align-items: center; gap: 2px; justify-self: end; color: var(--texto-suave); font-size: 0.88rem; }
+.valor-linha { width: auto; field-sizing: content; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--texto); }
+.campo-dinheiro input[aria-invalid="true"], .campo-nome[aria-invalid="true"] { border-color: var(--erro) !important; }
+.linha-acoes { display: flex; gap: 2px; opacity: 0.55; transition: opacity 0.15s; }
+.linha-conta:hover .linha-acoes, .linha-acoes:focus-within { opacity: 1; }
+.linha-acoes form { margin: 0; }
+.botao-icone {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 50%;
+  border: 0; background: transparent; color: var(--texto-suave); cursor: pointer;
+}
+.botao-icone:hover { background: var(--petroleo-claro); color: var(--petroleo); }
+.erro-linha { grid-column: 1 / -1; color: var(--erro); font-size: 0.8rem; font-weight: 500; }
+.erro-linha:empty { display: none; }
+
+/* 4. Ações e resultado */
+.adicionar-principal, .adicionar-secundario, .adicionar-texto {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 0 0; cursor: pointer;
+  font-size: 0.88rem; font-weight: 600; border-radius: var(--raio-pequeno);
+}
+.adicionar-principal {
+  width: 100%; padding: 10px; background: transparent; color: var(--petroleo);
+  border: 1.5px dashed var(--petroleo-claro);
+}
+.adicionar-principal:hover { background: var(--petroleo-claro); border-color: var(--petroleo-medio); }
+.adicionar-secundario, .adicionar-texto {
+  align-self: flex-start; width: auto; padding: 4px 8px; background: transparent; border: 0; color: var(--petroleo-medio);
+}
+.adicionar-secundario:hover, .adicionar-texto:hover { background: var(--petroleo-claro); color: var(--petroleo); }
+.adicionar-texto { font-weight: 500; color: var(--texto-suave); }
+.total-conta {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  background: var(--petroleo-claro); border-radius: var(--raio-medio); padding: 14px 16px; font-weight: 600;
+}
+.total-conta strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--petroleo-escuro); }
+.total-conta strong.negativo { color: var(--erro); }
+
+/* Pop-up do lançamento */
+.dialogo-lancamento article { max-width: 460px; border-radius: var(--raio); padding: 24px; background: var(--branco); }
+.dialogo-lancamento article > header { background: transparent; border: 0; padding: 0; margin: 0 0 14px; }
+.dialogo-lancamento label { font-weight: 600; font-size: 0.9rem; }
+.dialogo-lancamento .campo-dinheiro { display: flex; justify-self: stretch; font-size: 0.95rem; }
+.dialogo-lancamento .campo-dinheiro input {
+  flex: 1; height: auto; padding: 0.6rem 0.8rem !important; background: var(--campo) !important; margin: 6px 0 14px !important;
+}
+.dialogo-lancamento input, .dialogo-lancamento textarea { margin-top: 6px; font-weight: 400; }
+.dialogo-lancamento .segmentado small { flex-basis: 100%; font-weight: 400; }
+.dialogo-lancamento .erro { margin-top: -6px; }
+
+/* Minhas contas */
+.grade-contas { grid-template-rows: minmax(0, 1fr); }
+.lista-contas { grid-column: span 2; }
+.form-conta { grid-column: span 2; overflow-y: auto; }
+.linha-conta-cadastro {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px;
+  padding: 10px 4px; border-bottom: 1px solid var(--linha);
+}
+.linha-conta-cadastro.ativa { background: var(--petroleo-claro); border-radius: var(--raio-pequeno); }
+.linha-conta-cadastro small { display: block; font-size: 0.82rem; }
+.linha-conta-cadastro form { margin: 0; }
+.opcoes-entrada { border: 0; padding: 0; margin: 0 0 8px; }
+.opcoes-entrada legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 2px; }
+.ajuda-entrada { font-size: 0.82rem; margin-bottom: 10px; }
+.opcao-entrada {
+  width: 100% !important; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 8px; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--linha); border-radius: var(--raio-pequeno); font-weight: 400 !important;
+}
+.opcao-entrada:has(input:checked) { border-color: var(--petroleo-medio); background: var(--petroleo-claro); }
+.opcao-entrada input[type="radio"] {
+  appearance: none; flex-shrink: 0; width: 18px; height: 18px; margin: 2px 0 0 !important; border-radius: 50%;
+  border: 2px solid var(--petroleo-medio) !important; background: var(--branco) !important; box-shadow: none !important;
+}
+.opcao-entrada input[type="radio"]:checked { border: 6px solid var(--petroleo) !important; }
+.opcao-entrada span { display: flex; flex-direction: column; gap: 2px; }
+.opcao-entrada strong { font-weight: 600; font-size: 0.92rem; }
+.opcao-entrada small { font-size: 0.8rem; }
+.campos-transferencia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; }
+.campos-transferencia[hidden] { display: none; }
+.form-conta .campo-dinheiro { display: flex; align-items: center; justify-self: stretch; }
+.form-conta .campo-dinheiro > span { margin-top: 6px; }
+.form-conta .campo-dinheiro input {
+  flex: 1; height: auto; padding: 0.6rem 0.8rem !important; background: var(--campo) !important; margin-top: 6px !important;
+}
+
+/* ---------- Endereço do paciente: CEP | Rua / Número | Complemento | Bairro / Cidade | Estado ---------- */
+.endereco {
+  border: 0; border-top: 1px solid var(--linha); padding: 14px 0 0; margin: 4px 0 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 16px;
+}
+.endereco legend { font-weight: 600; font-size: 0.95rem; padding: 0 8px 0 0; }
+.endereco legend .suave { font-weight: 400; font-size: 0.82rem; }
+.endereco-cep { grid-column: span 2; }
+.endereco-rua { grid-column: span 4; }
+.endereco-numero { grid-column: span 1; }
+.endereco-complemento { grid-column: span 2; }
+.endereco-bairro { grid-column: span 3; }
+.endereco-cidade { grid-column: span 4; }
+.endereco-uf { grid-column: span 2; }
+
+@media print {
+  .contas-mes { display: block; overflow: visible; }
+  .conta-financeira { break-inside: avoid; margin-bottom: 22px; border-bottom: 1px solid #ccc; border-radius: 0; padding-bottom: 14px; gap: 14px; }
+  .campo-nome, .campo-dinheiro input { border: 0 !important; padding: 0 !important; height: auto; color: #000; }
+  .campo-nome { margin-left: 0 !important; width: 100%; }
+  .linha-conta { padding: 5px 0; }
+  .total-conta { background: none; padding: 8px 0 0; border-top: 2px solid #999; border-radius: 0; }
+  .financeiro-topo { padding: 0 0 12px; }
+}

@@ -1,6 +1,6 @@
 # Consultório Digital
 
-**Versão 1.0.0** · [O que mudou em cada versão](CHANGELOG.md)
+**Versão 1.1.0** · [O que mudou em cada versão](CHANGELOG.md)
 
 Prontuário local para uma terapeuta. Roda no notebook dela e é usado pelo navegador, em `localhost`.
 Nenhum dado de paciente sai do computador: o banco é criptografado, e o ditado e a IA rodam localmente.
@@ -8,12 +8,13 @@ Regras e escopo em [CLAUDE.md](CLAUDE.md).
 
 ## O que o sistema faz
 
-- Cadastro de pacientes, com status ativo, alta ou arquivo. Ninguém é apagado.
+- Cadastro de pacientes, com CPF, endereço e status ativo, alta ou arquivo. Ninguém é apagado.
 - Registro de sessões, inclusive de datas antigas, para migrar as fichas do papel.
 - Ditado: a terapeuta fala e o texto aparece no campo da sessão.
 - Correção de sessão como nova entrada. O texto original nunca muda.
 - Anexos (PDF, JPG, PNG) por paciente ou por sessão.
 - Valor e pagamento por sessão, ganhos do mês e relatório mensal.
+- Financeiro: contas, salário, despesas fixas e variáveis, e saldo do mês.
 - Preparação da sessão com IA local: resumo, pontos para retomar e sugestões.
 - Login com senha, bloqueio por inatividade e log de acesso.
 - Backup diário criptografado no Google Drive.
@@ -116,6 +117,18 @@ Também dá para anexar fotos ou PDF da ficha do papel direto na tela "Nova sess
 Cada sessão pode ter valor e nasce "pendente". Ela só entra nos ganhos do painel quando é marcada
 como paga. O relatório mensal mostra, por paciente, as sessões do mês e quanto foi pago, e pode ser
 impresso ou salvo em PDF (ADR 0010).
+
+## Financeiro
+
+Em "Minhas contas" cada conta bancária recebe uma entrada automática:
+- o faturamento do sistema;
+- uma transferência fixa de outra conta, como salário ou pró-labore;
+- nenhuma.
+
+Em qualquer conta também se lançam, à mão, despesas e entradas avulsas. A tela "Financeiro" mostra,
+conta por conta, as entradas, as transferências, as despesas e o saldo, que muda enquanto ela digita.
+Cada mês começa com os lançamentos fixos do mês anterior. A tela também imprime ou salva em PDF (ADR 0018).
+Serve para qualquer profissional ou empresa, não só para o consultório.
 
 ## Correção de sessão
 

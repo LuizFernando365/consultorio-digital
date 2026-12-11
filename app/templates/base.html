@@ -34,6 +34,7 @@
       ("novo_paciente", "/pacientes/novo", "Novo paciente"),
       ("nova_sessao", "/sessoes/nova", "Nova sessão"),
       ("relatorio", "/relatorios/mensal", "Relatório mensal"),
+      ("financeiro", "/financeiro", "Financeiro"),
     ] %}
     {% for chave, href, rotulo in itens %}
     <a href="{{ href }}" class="menu-item{% if pagina == chave %} ativo{% endif %}" data-rotulo="{{ rotulo }}"

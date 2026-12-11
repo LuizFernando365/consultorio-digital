@@ -7,6 +7,18 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+Endereço completo com CPF e a nova seção Financeiro.
+
+### Adicionado
+
+- CPF e endereço do paciente em campos separados (CEP, rua, número, complemento, bairro, cidade e estado),
+  todos opcionais. Estado e cidade são listas (municípios do IBGE, filtrados pelo estado); o bairro sugere os já usados (ADR 0019).
+- Financeiro (ADR 0018): contas cadastradas pela usuária, faturamento do sistema, transferência fixa entre
+  contas (ex.: salário, pró-labore), despesas e entradas fixas ou variáveis com pop-up, saldo calculado na hora,
+  virada do mês que traz só os lançamentos fixos e relatório para imprimir ou salvar em PDF.
+
 ## [1.0.0] - 2026-12-10
 
 Primeira versão estável, com todo o escopo do v1 pronto para o piloto.
@@ -39,5 +51,6 @@ Primeira versão estável, com todo o escopo do v1 pronto para o piloto.
   (ADR 0016).
 - Dados fictícios para desenvolvimento com `scripts/seed.py` (Faker pt_BR, 50 pacientes).
 
-[Unreleased]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/LuizFernando365/consultorio-digital/releases/tag/v1.0.0
