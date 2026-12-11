@@ -166,6 +166,10 @@ def projeto(tmp_path):
     (dist / "logs" / "sistema.log").write_text("log de teste", encoding="utf-8")
     (dist / ".env").write_text("CONSULTORIO_CHAVE_DB=nao-pode-sair", encoding="utf-8")
     (dist / "teste.db").write_text("banco", encoding="utf-8")
+    (dist / "dados").mkdir()
+    (dist / "dados" / "consultorio.db").write_text("banco", encoding="utf-8")
+    (dist / "_internal" / "app" / "dados").mkdir(parents=True)  # lista de cidades: faz parte do programa
+    (dist / "_internal" / "app" / "dados" / "municipios.json").write_text("{}", encoding="utf-8")
     (raiz / "modelos" / "whisper-small").mkdir(parents=True)
     (raiz / "modelos" / "whisper-small" / "model.bin").write_text("m", encoding="utf-8")
     (raiz / "empacotamento" / "pendrive").mkdir(parents=True)
@@ -192,6 +196,8 @@ def test_montar_pendrive(projeto, tmp_path):
     assert not (sistema / ".env").exists()
     assert not (sistema / "logs").exists()
     assert not (sistema / "teste.db").exists()
+    assert not (sistema / "dados").exists()  # a pasta do banco não vai
+    assert (sistema / "_internal" / "app" / "dados" / "municipios.json").exists()  # a lista de cidades vai
     assert (destino / "INSTALAR.bat").exists()
     assert (destino / "guias" / "instalacao.md").exists()
     assert (destino / "instaladores" / "vc_redist.x64.exe").exists()
@@ -214,3 +220,22 @@ def test_sem_executavel_avisa(projeto, tmp_path):
     shutil.rmtree(projeto / "dist")
     with pytest.raises(FileNotFoundError, match="gere o executável"):
         montar_pendrive.montar(tmp_path / "E", projeto, avisar=lambda *_: None)
+
+
+def test_atualiza_mesmo_com_pastas_somente_leitura(pendrive, tmp_path):
+    """O OneDrive marca pastas como somente leitura; a marca não pode travar a próxima atualização."""
+    import os
+    import stat
+
+    destino = tmp_path / "C" / "ConsultorioDigital"
+    travada = destino / "_internal" / "app" / "static" / "css"
+    travada.mkdir(parents=True)
+    (destino / ".env").write_text("CONSULTORIO_CHAVE_DB=dela", encoding="utf-8")
+    os.chmod(travada, stat.S_IREAD)
+    (pendrive / "_internal" / "css").mkdir(parents=True, exist_ok=True)
+    os.chmod(pendrive / "_internal" / "css", stat.S_IREAD)
+
+    assert instalador.instalar(pendrive, destino, entrada=lambda _: "s", avisar=lambda *_: None,
+                               criar_atalho=lambda _: None) == 0
+    assert not travada.exists()
+    assert os.access(destino / "_internal" / "css", os.W_OK)  # a cópia nova não leva a marca

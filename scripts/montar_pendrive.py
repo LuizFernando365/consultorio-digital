@@ -15,14 +15,20 @@ import sys
 from pathlib import Path
 
 from app import config
+from app.instalador import apagar_pasta, copiar_pasta
 
 NOME_PASTA = "ConsultorioDigital-Instalacao"
 NUNCA_NO_PENDRIVE = {".env", "dados", "backups", "logs", "anexos"}  # dados de verdade não saem do notebook
 GUIAS = ["instalacao.md", "backup.md", "preparo.md"]
 
 
-def _ignorar_dados(_pasta, nomes):
-    return [n for n in nomes if n in NUNCA_NO_PENDRIVE or n.endswith(".db")]
+def _ignorador(raiz: Path):
+    """Pula .env, dados, backups... só ao lado dos .exe. Dentro do programa há uma pasta app/dados
+    com a lista de cidades, que precisa ir. Banco (.db) não vai de lugar nenhum."""
+    def ignorar(pasta, nomes):
+        no_topo = Path(pasta) == raiz
+        return [n for n in nomes if (no_topo and n in NUNCA_NO_PENDRIVE) or n.endswith(".db")]
+    return ignorar
 
 
 def montar(raiz_pendrive: Path, projeto: Path = config.RAIZ, instaladores: Path | None = None,
@@ -37,11 +43,11 @@ def montar(raiz_pendrive: Path, projeto: Path = config.RAIZ, instaladores: Path 
     destino = raiz_pendrive / NOME_PASTA
     sistema = destino / "ConsultorioDigital"
     if sistema.exists():
-        shutil.rmtree(sistema)  # versão anterior do pendrive: troca inteira
+        apagar_pasta(sistema)  # versão anterior do pendrive: troca inteira
     avisar("Copiando o sistema...")
-    shutil.copytree(dist, sistema, ignore=_ignorar_dados)
+    copiar_pasta(dist, sistema, ignore=_ignorador(dist))
     avisar("Copiando o modelo do ditado...")
-    shutil.copytree(modelo_ditado, sistema / "modelos" / "whisper-small")
+    copiar_pasta(modelo_ditado, sistema / "modelos" / "whisper-small")
 
     for arquivo in (projeto / "empacotamento" / "pendrive").iterdir():
         shutil.copy2(arquivo, destino / arquivo.name)

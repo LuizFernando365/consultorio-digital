@@ -7,8 +7,10 @@
 - Atualização: troca só o programa. O .env, o banco, os backups e os modelos ficam como estão.
 """
 
+import os
 import secrets
 import shutil
+import stat
 from pathlib import Path
 
 from app import abrir, config, ferramentas
@@ -23,6 +25,24 @@ CONSULTORIO_CHAVE_DB={chave}
 CONSULTORIO_AMBIENTE=producao
 CONSULTORIO_MINUTOS_INATIVIDADE=15
 """
+
+
+def _liberar_e_repetir(funcao, caminho, _erro) -> None:
+    os.chmod(caminho, stat.S_IWRITE)  # tira o "somente leitura" (o OneDrive marca pastas assim)
+    funcao(caminho)
+
+
+def apagar_pasta(pasta: Path) -> None:
+    shutil.rmtree(pasta, onexc=_liberar_e_repetir)
+
+
+def copiar_pasta(origem: Path, alvo: Path, ignore=None) -> None:
+    """Copia sem levar a marca de "somente leitura", para a próxima atualização conseguir apagar."""
+    shutil.copytree(origem, alvo, ignore=ignore)
+    for raiz, pastas, arquivos in os.walk(alvo):
+        for nome in pastas + arquivos:
+            os.chmod(Path(raiz) / nome, stat.S_IWRITE | stat.S_IREAD)
+    os.chmod(alvo, stat.S_IWRITE | stat.S_IREAD)
 
 
 def gerar_chave() -> str:
@@ -52,8 +72,8 @@ def copiar(origem: Path, destino: Path, atualizar: bool, avisar=print) -> None:
         avisar(f"  copiando {item.name}...")
         if item.is_dir():
             if alvo.exists():
-                shutil.rmtree(alvo)  # versão antiga do programa: troca inteira, sem sobrar arquivo velho
-            shutil.copytree(item, alvo)
+                apagar_pasta(alvo)  # versão antiga do programa: troca inteira, sem sobrar arquivo velho
+            copiar_pasta(item, alvo)
         else:
             shutil.copy2(item, alvo)
 
