@@ -4,7 +4,9 @@ Tudo opcional: pacientes cadastrados antes desses campos continuam válidos. O C
 só com os números; a tela mostra com pontos e traço.
 """
 
+import json
 import re
+from pathlib import Path
 
 from sqlmodel import Session, col, select
 
@@ -20,7 +22,8 @@ UFS = [
 ]
 SIGLAS = {sigla for sigla, _ in UFS}
 CAMPOS_ENDERECO = ("cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf")
-LIMITES = {"logradouro": 120, "numero": 10, "complemento": 60, "bairro": 80, "cidade": 80}
+LIMITES = {"logradouro": 120, "numero": 10, "complemento": 60, "bairro": 80}
+MUNICIPIOS: dict[str, list[str]] = json.loads((Path(__file__).parent / "dados" / "municipios.json").read_text(encoding="utf-8"))
 
 
 def so_digitos(texto: str | None) -> str:
@@ -75,6 +78,13 @@ def validar(s: Session, campos: dict[str, str], paciente_id: int | None = None) 
         erros["uf"] = "Escolha o estado na lista."
     valores["uf"] = uf or None
 
+    cidade = _texto(campos.get("cidade", ""))
+    if cidade and not uf:
+        erros["cidade"] = "Escolha o estado primeiro."
+    elif cidade and cidade not in cidades_da_uf(uf):
+        erros["cidade"] = "Escolha a cidade na lista."
+    valores["cidade"] = cidade
+
     for campo, limite in LIMITES.items():
         valor = _texto(campos.get(campo, ""))
         if valor and len(valor) > limite:
@@ -97,8 +107,11 @@ def linhas_endereco(p: Paciente) -> list[str]:
     return [linha for linha in (rua, local, cep) if linha]
 
 
-def sugestoes(s: Session) -> dict[str, list[str]]:
-    """Bairros e cidades já usados em algum cadastro: aparecem como opções ao clicar no campo."""
-    def distintos(coluna) -> list[str]:
-        return sorted(set(s.exec(select(coluna).where(coluna.is_not(None)))), key=str.casefold)
-    return {"bairros": distintos(Paciente.bairro), "cidades": distintos(Paciente.cidade)}
+def cidades_da_uf(uf: str | None) -> list[str]:
+    return MUNICIPIOS.get((uf or "").upper(), [])
+
+
+def bairros_usados(s: Session) -> list[str]:
+    """Bairros já usados em algum cadastro: aparecem como sugestões ao clicar no campo."""
+    usados = s.exec(select(Paciente.bairro).where(col(Paciente.bairro).is_not(None))).all()
+    return sorted(set(usados), key=str.casefold)

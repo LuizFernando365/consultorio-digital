@@ -19,14 +19,18 @@ Faltava também o CPF.
   - o banco guarda só os números, e a tela mostra com pontos e traço.
 - **CEP:** 8 números. O número da casa é texto, para aceitar "s/n".
 - **Estado:** lista de seleção com os 27 estados.
-- **Bairro e cidade:** campo com sugestões, não uma lista fechada. Ao clicar, aparecem os bairros e as
-  cidades já usados em outros cadastros. A usuária escolhe ou digita um novo, que passa a aparecer nas
-  próximas vezes.
-  - Uma lista fechada de bairros não existe sem um banco de dados enorme, e muda de cidade para cidade.
+- **Cidade:** lista de seleção com os 5.571 municípios do IBGE, filtrada pelo estado escolhido. A lista vem
+  do arquivo `app/dados/municipios.json`, baixado uma vez da API do IBGE, e funciona sem internet. Ao trocar
+  o estado, a lista de cidades é trocada na hora (HTMX, rota `/pacientes/cidades`).
+- **Bairro:** campo com sugestões, não lista fechada. Ao clicar, aparecem os bairros já usados em outros
+  cadastros; a usuária pode digitar um novo, que passa a aparecer nas próximas vezes.
+  - Não existe lista oficial de bairros no Brasil, e ela muda de cidade para cidade.
   - Buscar o endereço pelo CEP na internet foi descartado: mandaria o endereço do paciente para fora do
     computador, contra as regras do projeto.
 
 ## Consequências
 
 - O primeiro cadastro de cada bairro precisa ser digitado; os seguintes vêm da lista.
+- Cidade que foi digitada como texto livre antes desta versão não está na lista: ao editar esse paciente,
+  é preciso escolher a cidade na lista.
 - O CPF passa a identificar o paciente sem dúvida, o que ajuda a evitar cadastro em dobro.

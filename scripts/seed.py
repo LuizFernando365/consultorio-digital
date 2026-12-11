@@ -46,8 +46,8 @@ def popular(sessao_db: Session, n_pacientes: int = 50, semente: int = 42) -> Non
             logradouro=fake.street_name(),
             numero=fake.building_number(),
             bairro=fake.bairro(),
-            cidade=fake.city(),
-            uf=fake.estado_sigla(),
+            cidade=aleatorio.choice(cadastro.cidades_da_uf(uf := fake.estado_sigla())),
+            uf=uf,
         )
         sessao_db.add(paciente)
         sessao_db.flush()  # gera o id do paciente

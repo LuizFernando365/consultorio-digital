@@ -63,3 +63,31 @@ def test_ao_abrir_o_sistema_prepara_o_banco():
             assert chamadas == ["preparou"]  # antes de atender qualquer tela
     finally:
         app.state.preparar_banco = original
+
+
+def test_endereco_antigo_vai_para_a_rua_e_a_migracao_pode_ser_repetida(tmp_path):
+    from alembic import command
+    from sqlalchemy import text
+
+    eng = criar_engine(tmp_path / "antigo.db", CHAVE_TESTE)
+    cfg = migracao._config_alembic()
+    with eng.begin() as conexao:
+        cfg.attributes["connection"] = conexao
+        command.upgrade(cfg, "f7c2d84e6a13")  # a versão anterior à separação do endereço
+    with eng.begin() as conexao:
+        conexao.exec_driver_sql(
+            "INSERT INTO paciente (nome, nascimento, contato, data_inicio, status, criado_em, endereco) "
+            "VALUES ('Paciente Fictício', '1990-01-01', 'x', '2024-01-01', 'ATIVO', '2024-01-01 00:00:00.000000', "
+            "'Rua Antiga, 10')")
+        # Simula uma execução anterior que parou no meio: as colunas novas já existem, a versão não mudou.
+        conexao.exec_driver_sql("ALTER TABLE paciente ADD COLUMN cpf VARCHAR")
+
+    migracao.atualizar_banco(eng, pasta_copias=None)
+
+    with eng.connect() as conexao:
+        assert migracao.versao_do_banco(eng) == migracao.versao_mais_nova()
+        assert conexao.execute(text("SELECT logradouro FROM paciente")).scalar() == "Rua Antiga, 10"
+        colunas = {c["name"] for c in inspect(eng).get_columns("paciente")}
+        assert "endereco" not in colunas and {"cpf", "cep", "uf"} <= colunas
+        assert "lancamento" in _tabelas(eng) and "despesa" not in _tabelas(eng)
+    eng.dispose()

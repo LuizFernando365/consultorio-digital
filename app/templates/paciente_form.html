@@ -31,7 +31,7 @@
         {{ campo_erro("data_inicio") }}
       </label>
       <label>CPF <span class="suave">(opcional)</span>
-        <input name="cpf" value="{{ dados.cpf or '' }}" inputmode="numeric" autocomplete="off" maxlength="14"
+        <input name="cpf" value="{{ dados.cpf or '' }}" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="14"
                placeholder="000.000.000-00" data-mascara="cpf"{{ invalido("cpf") }}>
         {{ campo_erro("cpf") }}
       </label>
@@ -46,7 +46,7 @@
       <fieldset class="endereco inteiro">
         <legend>Endereço <span class="suave">(opcional)</span></legend>
         <label class="endereco-cep">CEP
-          <input name="cep" value="{{ dados.cep or '' }}" inputmode="numeric" autocomplete="off" maxlength="9"
+          <input name="cep" value="{{ dados.cep or '' }}" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="9"
                  placeholder="00000-000" data-mascara="cep"{{ invalido("cep") }}>
           {{ campo_erro("cep") }}
         </label>
@@ -56,7 +56,7 @@
           {{ campo_erro("logradouro") }}
         </label>
         <label class="endereco-numero">Número
-          <input name="numero" value="{{ dados.numero or '' }}" autocomplete="off" maxlength="10" placeholder="Ou s/n"{{ invalido("numero") }}>
+          <input name="numero" value="{{ dados.numero or '' }}" autocomplete="off" spellcheck="false" maxlength="10" placeholder="Ou s/n"{{ invalido("numero") }}>
           {{ campo_erro("numero") }}
         </label>
         <label class="endereco-complemento">Complemento
@@ -70,20 +70,20 @@
           <datalist id="lista-bairros">{% for b in bairros %}<option value="{{ b }}">{% endfor %}</datalist>
           {{ campo_erro("bairro") }}
         </label>
-        <label class="endereco-cidade">Cidade
-          <input name="cidade" value="{{ dados.cidade or '' }}" list="lista-cidades" autocomplete="off" maxlength="80"
-                 placeholder="Escolha ou digite"{{ invalido("cidade") }}>
-          <datalist id="lista-cidades">{% for c in cidades %}<option value="{{ c }}">{% endfor %}</datalist>
-          {{ campo_erro("cidade") }}
-        </label>
         <label class="endereco-uf">Estado
-          <select name="uf"{{ invalido("uf") }}>
+          <select name="uf" hx-get="/pacientes/cidades" hx-target="#cidade" hx-trigger="change"{{ invalido("uf") }}>
             <option value="">Escolha</option>
             {% for sigla, nome_uf in UFS %}
             <option value="{{ sigla }}"{% if dados.uf == sigla %} selected{% endif %}>{{ nome_uf }}</option>
             {% endfor %}
           </select>
           {{ campo_erro("uf") }}
+        </label>
+        <label class="endereco-cidade">Cidade
+          <select name="cidade" id="cidade"{{ invalido("cidade") }}>
+            {% with selecionada=dados.cidade or '' %}{% include "parciais/cidades.html" %}{% endwith %}
+          </select>
+          {{ campo_erro("cidade") }}
         </label>
       </fieldset>
 

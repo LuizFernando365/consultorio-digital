@@ -315,9 +315,19 @@ def novo_paciente(request: Request, s: Banco):
     return _tela_novo(request, s, {}, {})
 
 
+def _listas_do_endereco(s: Session, dados: dict) -> dict:
+    return {"bairros": cadastro.bairros_usados(s), "cidades": cadastro.cidades_da_uf(dados.get("uf"))}
+
+
 def _tela_novo(request: Request, s: Session, dados: dict, erros: dict, status_code: int = 200) -> HTMLResponse:
     return tela(request, "paciente_form.html", status_code, pagina="novo_paciente", dados=dados, erros=erros,
-                recentes=servicos.pacientes_recentes(s), **cadastro.sugestoes(s))
+                recentes=servicos.pacientes_recentes(s), **_listas_do_endereco(s, dados))
+
+
+@app.get("/pacientes/cidades", response_class=HTMLResponse)
+def cidades_do_estado(request: Request, uf: str = "", cidade: str = ""):
+    """Opções do campo Cidade: trocadas pelo HTMX quando a usuária escolhe o estado."""
+    return tela(request, "parciais/cidades.html", cidades=cadastro.cidades_da_uf(uf), selecionada=cidade)
 
 
 @app.get("/pacientes/semelhantes", response_class=HTMLResponse)
@@ -365,7 +375,7 @@ def _paciente_ou_404(s: Session, paciente_id: int) -> Paciente:
 def _tela_editar(request: Request, s: Session, paciente: Paciente, dados: dict, erros: dict, status_code: int = 200):
     sessoes = servicos.sessoes_do_paciente(s, paciente.id)  # da mais recente para a mais antiga
     return tela(request, "paciente_form.html", status_code, pagina="pacientes", edicao=paciente, dados=dados,
-                erros=erros, sessoes=sessoes, **cadastro.sugestoes(s),
+                erros=erros, sessoes=sessoes, **_listas_do_endereco(s, dados),
                 dias_desde_ultima=(date.today() - sessoes[0].data_sessao).days if sessoes else None)
 
 

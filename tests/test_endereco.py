@@ -10,7 +10,7 @@ from app.models import Paciente
 
 CPF = "529.982.247-25"  # número fictício que passa na conta dos dígitos
 ENDERECO = dict(cep="01310-100", logradouro="Rua Fictícia", numero="123", complemento="Apto 4",
-                bairro="Bairro Inventado", cidade="Cidade Teste", uf="SP")
+                bairro="Bairro Inventado", cidade="Campinas", uf="SP")
 
 
 def _formulario(**mudancas):
@@ -47,10 +47,10 @@ def test_cadastrar_com_cpf_e_endereco(cliente, sessao_db):
     assert resposta.status_code == 303
     p = sessao_db.exec(select(Paciente)).one()
     assert (p.cpf, p.cep, p.logradouro, p.numero, p.complemento, p.bairro, p.cidade, p.uf) == (
-        "52998224725", "01310100", "Rua Fictícia", "123", "Apto 4", "Bairro Inventado", "Cidade Teste", "SP")
+        "52998224725", "01310100", "Rua Fictícia", "123", "Apto 4", "Bairro Inventado", "Campinas", "SP")
     html = cliente.get(resposta.headers["location"]).text
     assert CPF in html
-    assert "Rua Fictícia, 123, Apto 4" in html and "Bairro Inventado — Cidade Teste/SP" in html and "CEP 01310-100" in html
+    assert "Rua Fictícia, 123, Apto 4" in html and "Bairro Inventado — Campinas/SP" in html and "CEP 01310-100" in html
 
 
 def test_tudo_opcional(cliente, sessao_db):
@@ -82,6 +82,7 @@ def test_cpf_repetido_mostra_quem_ja_tem(cliente, sessao_db):
     ("cep", "1234", "O CEP tem 8 números."),
     ("uf", "XX", "Escolha o estado na lista."),
     ("numero", "12345678901", "Use até 10 caracteres."),
+    ("cidade", "Cidade Inventada", "Escolha o estado primeiro."),
 ])
 def test_endereco_invalido(cliente, campo, valor, mensagem):
     resposta = cliente.post("/pacientes", data=_formulario(**{campo: valor}))
@@ -93,7 +94,7 @@ def test_estado_e_lista_e_bairro_sugere_os_ja_usados(cliente, sessao_db):
     html = cliente.get("/pacientes/novo").text
     assert '<select name="uf"' in html and '<option value="SP">São Paulo</option>' in html
     assert 'list="lista-bairros"' in html and '<option value="Bairro Inventado">' in html
-    assert '<option value="Cidade Teste">' in html
+    assert '<select name="cidade" id="cidade"' in html
 
 
 def test_editar_cpf_e_endereco(cliente, sessao_db):
@@ -108,3 +109,39 @@ def test_editar_cpf_e_endereco(cliente, sessao_db):
     cliente.post(f"/pacientes/{p.id}", data=_formulario(status="ativo"))
     sessao_db.refresh(p)
     assert (p.cpf, p.logradouro, p.uf) == (None, None, None)
+
+
+def test_cidade_so_da_lista_do_estado(cliente):
+    resposta = cliente.post("/pacientes", data=_formulario(uf="SP", cidade="Cidade Inventada"))
+    assert resposta.status_code == 422 and "Escolha a cidade na lista." in resposta.text
+    resposta = cliente.post("/pacientes", data=_formulario(uf="RJ", cidade="Campinas"))
+    assert resposta.status_code == 422 and "Escolha a cidade na lista." in resposta.text
+
+
+def test_cidades_mudam_com_o_estado(cliente):
+    html = cliente.get("/pacientes/cidades?uf=SP").text
+    assert '<option value="Campinas">' in html and "Rio de Janeiro" not in html
+    assert "Escolha o estado primeiro" not in html
+    assert "Escolha o estado primeiro" in cliente.get("/pacientes/cidades").text
+
+
+def test_lista_de_municipios_completa():
+    assert len(cadastro.MUNICIPIOS) == 27
+    assert sum(len(v) for v in cadastro.MUNICIPIOS.values()) == 5571
+    assert "Abadia de Goiás" in cadastro.cidades_da_uf("GO")
+
+
+def test_cidade_do_estado_salva_e_volta_selecionada(cliente, sessao_db):
+    cliente.post("/pacientes", data=_formulario(uf="SP", cidade="Campinas"), follow_redirects=False)
+    p = sessao_db.exec(select(Paciente)).one()
+    assert p.cidade == "Campinas"
+    assert '<option value="Campinas" selected>' in cliente.get(f"/pacientes/{p.id}/editar").text
+
+
+def test_estado_vem_antes_da_cidade_e_cep_aceita_mascara(cliente, sessao_db):
+    html = cliente.get("/pacientes/novo").text
+    assert html.index('name="uf"') < html.index('name="cidade"')  # a cidade depende do estado
+    assert 'name="cep"' in html and 'spellcheck="false"' in html
+    resposta = cliente.post("/pacientes", data=_formulario(cep="01310-100", uf="SP", cidade="Campinas"), follow_redirects=False)
+    assert resposta.status_code == 303
+    assert sessao_db.exec(select(Paciente)).one().cep == "01310100"

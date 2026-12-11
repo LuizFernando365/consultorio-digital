@@ -7,6 +7,9 @@
 *.sqlite
 *.sqlite3
 dados/
+# Exceção: lista pública de cidades do IBGE que o sistema usa (não tem dado de paciente)
+!app/dados/
+!app/dados/municipios.json
 
 # Anexos e backups
 anexos/
