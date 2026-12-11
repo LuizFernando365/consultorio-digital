@@ -7,6 +7,10 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+Endereço completo com CPF e a nova seção Financeiro.
+
 ### Adicionado
 
 - CPF e endereço do paciente em campos separados (CEP, rua, número, complemento, bairro, cidade e estado),
@@ -47,5 +51,6 @@ Primeira versão estável, com todo o escopo do v1 pronto para o piloto.
   (ADR 0016).
 - Dados fictícios para desenvolvimento com `scripts/seed.py` (Faker pt_BR, 50 pacientes).
 
-[Unreleased]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/LuizFernando365/consultorio-digital/releases/tag/v1.0.0
