@@ -1,4 +1,4 @@
-/* Financeiro (ADR 0018): saldo recalculado enquanto digita, salvamento ao sair do campo e o pop-up da despesa. */
+/* Financeiro (ADR 0018): saldo recalculado enquanto digita, salvamento ao sair do campo e o pop-up do lançamento. */
 (function () {
   const VALOR = /^(\d{1,3}(\.\d{3})*(,\d{1,2})?|\d+(,\d{1,2})?)$/;
 
@@ -24,10 +24,13 @@
   function recalcular() {
     let despesasMes = 0;
     document.querySelectorAll("[data-conta]").forEach((cartao) => {
-      const entradas = soma([...cartao.querySelectorAll("[data-entrada]")], (el) => Number(el.dataset.entrada));
+      const entradas = soma([...cartao.querySelectorAll("[data-entrada]")], (el) => Number(el.dataset.entrada))
+        + soma([...cartao.querySelectorAll("[data-receita]")], (el) => lerCentavos(el.value));
       const saidas = soma([...cartao.querySelectorAll("[data-saida]")], (el) => lerCentavos(el.value));
       const despesas = soma([...cartao.querySelectorAll("[data-despesa]")], (el) => lerCentavos(el.value));
       despesasMes += despesas;
+      const subtotais = { entradas, saidas, despesas };
+      cartao.querySelectorAll("[data-subtotal]").forEach((el) => { el.textContent = formatar(subtotais[el.dataset.subtotal]); });
       const total = cartao.dataset.temEntrada === "sim" ? entradas - saidas - despesas : despesas;
       const alvo = cartao.querySelector("[data-total]");
       alvo.textContent = formatar(total);
@@ -94,20 +97,23 @@
     if (evento.key === "Enter" && evento.target.matches("[data-salvar]")) evento.target.blur();
   });
 
-  // ---------- pop-up da despesa ----------
-  const dialogo = document.getElementById("dialogo-despesa");
+  // ---------- pop-up do lançamento (despesa ou entrada) ----------
+  const dialogo = document.getElementById("dialogo-lancamento");
   if (!dialogo) return;
   const form = dialogo.querySelector("form");
 
   function abrir(botao, editar) {
     const d = botao.dataset;
-    form.action = editar ? `/financeiro/despesas/${d.id}` : "/financeiro/despesas";
-    form.conta_id.value = d.contaId;
+    const nomeTipo = d.natureza === "entrada" ? "entrada" : "despesa";
+    form.action = editar ? `/financeiro/lancamentos/${d.id}` : "/financeiro/lancamentos";
+    form.conta_id.value = d.contaId || "";
+    form.natureza.value = nomeTipo;
     form.nome.value = editar ? d.nome : "";
     form.valor.value = editar ? d.valor : "";
     form.descricao.value = editar ? d.descricao : "";
     form.querySelector(`[name=tipo][value=${editar ? d.tipo : "fixa"}]`).checked = true;
-    dialogo.querySelector("[data-titulo]").textContent = editar ? "Editar despesa" : "Adicionar despesa";
+    dialogo.querySelector("[data-titulo]").textContent = `${editar ? "Editar" : "Adicionar"} ${nomeTipo}`;
+    dialogo.querySelector("[data-rotulo-nome]").textContent = `Nome da ${nomeTipo}`;
     dialogo.querySelector("[data-conta-nome]").textContent = `Conta ${d.contaNome}`;
     form.querySelectorAll(".erro").forEach((el) => el.remove());
     form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));

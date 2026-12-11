@@ -1,12 +1,13 @@
-"""Finanças da terapeuta: contas, despesas do mês e o valor fixo entre contas (ADR 0018).
+"""Finanças: contas, lançamentos do mês e a transferência fixa entre contas (ADR 0018).
 
-Regras:
+Regras (servem para a terapeuta, para outro profissional ou para uma empresa):
 - O sistema começa sem nenhuma conta: cada pessoa cadastra as suas.
-- Cada conta tem um jeito de receber dinheiro: o faturamento do consultório (as sessões pagas no mês,
-  o mesmo número do painel), um valor fixo vindo de outra conta (ex.: o salário) ou nenhum.
+- Cada conta pode ter UMA entrada automática: o faturamento do sistema (os atendimentos pagos no mês,
+  o mesmo número do painel) ou uma transferência fixa de outra conta (salário, pró-labore, reserva...).
+- Em qualquer conta se lançam à mão despesas e entradas (aluguel recebido, venda, rendimento...).
 - Cada mês é separado, como o faturamento. O mês só é "aberto" quando chega: nesse momento ele começa
-  com as despesas FIXAS do último mês aberto e com os valores fixos entre contas. As variáveis não passam.
-- Saldo = entrada − valores fixos que saem para outras contas − despesas. Conta sem entrada mostra
+  com os lançamentos FIXOS do último mês aberto e com as transferências fixas. Os variáveis não passam.
+- Saldo = entradas − transferências que saem − despesas. Conta que não recebe nada mostra
   só o total das despesas.
 """
 
@@ -17,15 +18,22 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, delete, or_, select
 
 from app import financeiro
-from app.models import ContaFinanceira, Despesa, EntradaConta, MesFinanceiro, Transferencia
+from app.models import ContaFinanceira, EntradaConta, Lancamento, MesFinanceiro, Transferencia
 from app.servicos import primeiro_dia_mes
 
 ROTULO_ENTRADA = {
-    EntradaConta.FATURAMENTO: "Recebe o faturamento do consultório",
-    EntradaConta.TRANSFERENCIA: "Recebe um valor fixo de outra conta todo mês",
-    EntradaConta.NENHUMA: "Não recebe entrada: só paga despesas",
+    EntradaConta.FATURAMENTO: "Faturamento do sistema",
+    EntradaConta.TRANSFERENCIA: "Transferência fixa de outra conta",
+    EntradaConta.NENHUMA: "Sem entrada automática",
 }
-ROTULO_FIXO_PADRAO = "Salário"
+AJUDA_ENTRADA = {
+    EntradaConta.FATURAMENTO: "Os atendimentos marcados como pagos entram sozinhos nesta conta, mês a mês. "
+                              "Só uma conta pode receber o faturamento.",
+    EntradaConta.TRANSFERENCIA: "Um valor que sai de outra conta todo mês, como salário, pró-labore, "
+                                "retirada dos sócios ou reserva.",
+    EntradaConta.NENHUMA: "Só o que você lançar à mão: despesas e, se houver, entradas avulsas.",
+}
+ROTULO_FIXO_PADRAO = "Transferência fixa"
 
 
 # ---------- contas ----------
@@ -105,7 +113,7 @@ def remover_conta(s: Session, conta: ContaFinanceira, hoje: date) -> str:
         return f"A conta {dependente.nome} recebe o valor fixo desta. Mude a conta {dependente.nome} antes."
     mes = primeiro_dia_mes(hoje)
     s.exec(delete(Transferencia).where(Transferencia.mes == mes, Transferencia.destino_id == conta.id))
-    tem_historico = s.exec(select(Despesa.id).where(Despesa.conta_id == conta.id)).first() or s.exec(
+    tem_historico = s.exec(select(Lancamento.id).where(Lancamento.conta_id == conta.id)).first() or s.exec(
         select(Transferencia.id).where(or_(Transferencia.origem_id == conta.id, Transferencia.destino_id == conta.id))
     ).first()
     if tem_historico:
@@ -125,7 +133,7 @@ def mes_aberto(s: Session, mes: date) -> bool:
 
 
 def abrir_mes_atual(s: Session, hoje: date) -> None:
-    """Na primeira visita do mês: copia as despesas fixas do último mês aberto e cria os valores fixos."""
+    """Na primeira visita do mês: copia os lançamentos fixos do último mês aberto e cria as transferências fixas."""
     mes = primeiro_dia_mes(hoje)
     if mes_aberto(s, mes):
         return
@@ -138,11 +146,11 @@ def abrir_mes_atual(s: Session, hoje: date) -> None:
         s.rollback()
         return
     if anterior is not None:
-        fixas = s.exec(select(Despesa).where(Despesa.mes == anterior, Despesa.fixa).order_by(Despesa.id))
-        for d in fixas:
-            if d.conta_id in ativas:
-                s.add(Despesa(conta_id=d.conta_id, mes=mes, nome=d.nome, valor_centavos=d.valor_centavos,
-                              fixa=True, descricao=d.descricao))
+        fixos = s.exec(select(Lancamento).where(Lancamento.mes == anterior, Lancamento.fixa).order_by(Lancamento.id))
+        for item in fixos:
+            if item.conta_id in ativas:
+                s.add(Lancamento(conta_id=item.conta_id, mes=mes, nome=item.nome, valor_centavos=item.valor_centavos,
+                                 receita=item.receita, fixa=True, descricao=item.descricao))
     for conta in ativas.values():
         if conta.entrada == EntradaConta.TRANSFERENCIA and conta.origem_id in ativas:
             s.add(Transferencia(mes=mes, origem_id=conta.origem_id, destino_id=conta.id,
@@ -156,13 +164,23 @@ def abrir_mes_atual(s: Session, hoje: date) -> None:
 class CartaoConta:
     conta: ContaFinanceira
     faturamento: int | None = None  # centavos; só na conta que recebe o faturamento
-    entradas: list[Transferencia] = field(default_factory=list)
-    saidas: list[Transferencia] = field(default_factory=list)
-    despesas: list[Despesa] = field(default_factory=list)
+    entradas: list[Transferencia] = field(default_factory=list)  # transferências fixas que chegam
+    receitas: list[Lancamento] = field(default_factory=list)  # entradas lançadas à mão
+    saidas: list[Transferencia] = field(default_factory=list)  # transferências fixas que saem
+    despesas: list[Lancamento] = field(default_factory=list)
 
     @property
     def tem_entrada(self) -> bool:
-        return self.faturamento is not None or bool(self.entradas)
+        return self.faturamento is not None or bool(self.entradas) or bool(self.receitas)
+
+    @property
+    def total_entradas(self) -> int:
+        return ((self.faturamento or 0) + sum(t.valor_centavos for t in self.entradas)
+                + sum(r.valor_centavos for r in self.receitas))
+
+    @property
+    def total_saidas(self) -> int:
+        return sum(t.valor_centavos for t in self.saidas)
 
     @property
     def total_despesas(self) -> int:
@@ -170,8 +188,7 @@ class CartaoConta:
 
     @property
     def saldo(self) -> int:
-        entrou = (self.faturamento or 0) + sum(t.valor_centavos for t in self.entradas)
-        return entrou - sum(t.valor_centavos for t in self.saidas) - self.total_despesas
+        return self.total_entradas - self.total_saidas - self.total_despesas
 
 
 @dataclass
@@ -193,16 +210,17 @@ def mes_na_tela(s: Session, mes: date) -> MesNaTela:
     mes = primeiro_dia_mes(mes)
     if not mes_aberto(s, mes):
         return MesNaTela(mes, False, [])
-    despesas = list(s.exec(select(Despesa).where(Despesa.mes == mes).order_by(Despesa.id)))
+    lancamentos = list(s.exec(select(Lancamento).where(Lancamento.mes == mes).order_by(Lancamento.id)))
     transferencias = list(s.exec(select(Transferencia).where(Transferencia.mes == mes).order_by(Transferencia.id)))
     # As contas ativas e as removidas que têm algo registrado neste mês.
-    ids = {d.conta_id for d in despesas} | {t.origem_id for t in transferencias} | {t.destino_id for t in transferencias}
+    ids = {item.conta_id for item in lancamentos} | {t.origem_id for t in transferencias} | {t.destino_id for t in transferencias}
     contas = s.exec(
         select(ContaFinanceira).where(or_(ContaFinanceira.ativa, col(ContaFinanceira.id).in_(ids))).order_by(ContaFinanceira.id)
     )
     cartoes = {c.id: CartaoConta(c) for c in contas}
-    for d in despesas:
-        cartoes[d.conta_id].despesas.append(d)
+    for item in lancamentos:
+        cartao = cartoes[item.conta_id]
+        (cartao.receitas if item.receita else cartao.despesas).append(item)
     for t in transferencias:
         cartoes[t.origem_id].saidas.append(t)
         cartoes[t.destino_id].entradas.append(t)
@@ -213,17 +231,17 @@ def mes_na_tela(s: Session, mes: date) -> MesNaTela:
     return MesNaTela(mes, True, list(cartoes.values()))
 
 
-# ---------- despesas e valor fixo ----------
+# ---------- lançamentos e transferência fixa ----------
 
 LIMITE_NOME = 80
 LIMITE_DESCRICAO = 500
 
 
-def validar_despesa(nome: str, valor: str, tipo: str, descricao: str = "") -> tuple[dict[str, str], int | None]:
+def validar_lancamento(nome: str, valor: str, tipo: str, descricao: str = "") -> tuple[dict[str, str], int | None]:
     erros: dict[str, str] = {}
     centavos = None
     if not nome.strip():
-        erros["nome"] = "Informe o nome da despesa."
+        erros["nome"] = "Informe o nome."
     elif len(nome.strip()) > LIMITE_NOME:
         erros["nome"] = f"Use até {LIMITE_NOME} caracteres."
     try:
@@ -234,7 +252,7 @@ def validar_despesa(nome: str, valor: str, tipo: str, descricao: str = "") -> tu
         if centavos is None:
             erros["valor"] = "Informe o valor."
     if tipo not in {"fixa", "variavel"}:
-        erros["tipo"] = "Escolha se a despesa é fixa ou variável."
+        erros["tipo"] = "Escolha se é fixo ou variável."
     if len(descricao.strip()) > LIMITE_DESCRICAO:
         erros["descricao"] = f"Use até {LIMITE_DESCRICAO} caracteres."
     return erros, centavos

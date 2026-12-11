@@ -8,7 +8,7 @@ Regras e escopo em [CLAUDE.md](CLAUDE.md).
 
 ## O que o sistema faz
 
-- Cadastro de pacientes, com endereço e status ativo, alta ou arquivo. Ninguém é apagado.
+- Cadastro de pacientes, com CPF, endereço e status ativo, alta ou arquivo. Ninguém é apagado.
 - Registro de sessões, inclusive de datas antigas, para migrar as fichas do papel.
 - Ditado: a terapeuta fala e o texto aparece no campo da sessão.
 - Correção de sessão como nova entrada. O texto original nunca muda.
@@ -120,13 +120,15 @@ impresso ou salvo em PDF (ADR 0010).
 
 ## Financeiro
 
-Em "Minhas contas" a usuária cadastra as contas e diz como o dinheiro entra em cada uma:
-- o faturamento do consultório;
-- um valor fixo vindo de outra conta, como o salário;
-- nenhum.
+Em "Minhas contas" cada conta bancária recebe uma entrada automática:
+- o faturamento do sistema;
+- uma transferência fixa de outra conta, como salário ou pró-labore;
+- nenhuma.
 
-A tela "Financeiro" mostra, conta por conta, a entrada, as despesas e o saldo, que muda enquanto ela digita.
-Cada mês começa com as despesas fixas do mês anterior. A tela também imprime ou salva em PDF (ADR 0018).
+Em qualquer conta também se lançam, à mão, despesas e entradas avulsas. A tela "Financeiro" mostra,
+conta por conta, as entradas, as transferências, as despesas e o saldo, que muda enquanto ela digita.
+Cada mês começa com os lançamentos fixos do mês anterior. A tela também imprime ou salva em PDF (ADR 0018).
+Serve para qualquer profissional ou empresa, não só para o consultório.
 
 ## Correção de sessão
 

@@ -9,10 +9,11 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ### Adicionado
 
-- Endereço do paciente, opcional, no cadastro, na edição e na ficha.
-- Financeiro (ADR 0018): contas cadastradas pela usuária, faturamento do consultório, valor fixo entre contas
-  (ex.: salário), despesas fixas e variáveis com pop-up, saldo calculado na hora, virada do mês que traz só
-  as despesas fixas e relatório para imprimir ou salvar em PDF.
+- CPF e endereço do paciente em campos separados (CEP, rua, número, complemento, bairro, cidade e estado),
+  todos opcionais. O estado é uma lista, e o bairro e a cidade sugerem os já usados (ADR 0019).
+- Financeiro (ADR 0018): contas cadastradas pela usuária, faturamento do sistema, transferência fixa entre
+  contas (ex.: salário, pró-labore), despesas e entradas fixas ou variáveis com pop-up, saldo calculado na hora,
+  virada do mês que traz só os lançamentos fixos e relatório para imprimir ou salvar em PDF.
 
 ## [1.0.0] - 2026-12-10
 

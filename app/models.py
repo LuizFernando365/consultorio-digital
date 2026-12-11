@@ -1,5 +1,5 @@
 """Tabelas do banco: Usuaria, RegistroAcesso, RegistroBackup, Paciente, Sessao (com pagamento), Anexo, PreparoSessao
-e as finanças da terapeuta (ContaFinanceira, MesFinanceiro, Despesa, Transferencia)."""
+e as finanças (ContaFinanceira, MesFinanceiro, Lancamento, Transferencia)."""
 
 from datetime import date, datetime
 from enum import Enum
@@ -73,7 +73,15 @@ class Paciente(SQLModel, table=True):
     nascimento: date
     contato: str
     responsavel: str | None = None  # obrigatório na prática se for menor de idade
-    endereco: str | None = None  # opcional: pacientes cadastrados antes dele não têm
+    # Documento e endereço: opcionais, pacientes cadastrados antes deles não têm.
+    cpf: str | None = None  # só os 11 números
+    cep: str | None = None  # só os 8 números
+    logradouro: str | None = None  # rua, avenida...
+    numero: str | None = None  # texto: aceita "s/n"
+    complemento: str | None = None
+    bairro: str | None = None
+    cidade: str | None = None
+    uf: str | None = None  # sigla do estado
     data_inicio: date
     # Paciente nunca é apagado: só muda de status.
     status: StatusPaciente = StatusPaciente.ATIVO
@@ -136,15 +144,15 @@ class PreparoSessao(SQLModel, table=True):
     usada_na_sessao_id: int | None = Field(default=None, foreign_key="sessao.id", index=True)
 
 
-# ---------- finanças da terapeuta (ADR 0018) ----------
-# Nada aqui é dado de paciente: são as contas e despesas dela. O sistema começa sem nenhuma conta.
+# ---------- finanças (ADR 0018) ----------
+# Nada aqui é dado de paciente: são as contas de quem usa o sistema. Começa sem nenhuma conta.
 
 class EntradaConta(str, Enum):
     """De onde vem o dinheiro que entra na conta, todo mês."""
 
-    FATURAMENTO = "faturamento"  # as sessões pagas no mês (só uma conta pode ter)
-    TRANSFERENCIA = "transferencia"  # um valor fixo que sai de outra conta (ex.: o salário)
-    NENHUMA = "nenhuma"  # a conta só paga despesas
+    FATURAMENTO = "faturamento"  # os atendimentos pagos no mês (só uma conta pode ter)
+    TRANSFERENCIA = "transferencia"  # um valor fixo que sai de outra conta (salário, pró-labore, reserva...)
+    NENHUMA = "nenhuma"  # nada automático: só o que for lançado à mão
 
 
 class ContaFinanceira(SQLModel, table=True):
@@ -161,18 +169,21 @@ class ContaFinanceira(SQLModel, table=True):
 
 
 class MesFinanceiro(SQLModel, table=True):
-    """Marca que o mês já foi aberto: as despesas fixas do mês anterior já foram copiadas para ele."""
+    """Marca que o mês já foi aberto: os lançamentos fixos do mês anterior já foram copiados para ele."""
 
     mes: date = Field(primary_key=True)  # sempre o dia 1
     criado_em: datetime = Field(default_factory=agora)
 
 
-class Despesa(SQLModel, table=True):
+class Lancamento(SQLModel, table=True):
+    """Despesa ou entrada lançada à mão numa conta, num mês."""
+
     id: int | None = Field(default=None, primary_key=True)
     conta_id: int = Field(foreign_key="contafinanceira.id", index=True)
     mes: date = Field(index=True)  # sempre o dia 1
     nome: str
     valor_centavos: int
+    receita: bool = False  # False: despesa (sai); True: entrada (ex.: aluguel recebido, venda, rendimento)
     fixa: bool = False  # fixa: volta no mês seguinte; variável: só neste mês
     descricao: str | None = None
     criado_em: datetime = Field(default_factory=agora)

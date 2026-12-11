@@ -1,4 +1,4 @@
-"""Finanças da terapeuta: contas, despesas, valor fixo entre contas e a virada do mês (ADR 0018).
+"""Finanças: contas, lançamentos, transferência fixa entre contas e a virada do mês (ADR 0018).
 
 Os testes montam as contas do jeito dela (faturamento no "Banco A", salário de R$ 1.800 para o
 "Banco B", despesas pessoais no "Banco C"), com nomes fictícios.
@@ -9,7 +9,7 @@ from datetime import date
 from sqlmodel import select
 
 from app import contas, financeiro, servicos
-from app.models import ContaFinanceira, Despesa, EntradaConta, MesFinanceiro, Paciente, Sessao, Transferencia
+from app.models import ContaFinanceira, EntradaConta, Lancamento, MesFinanceiro, Paciente, Sessao, Transferencia
 
 HOJE = date.today()
 MES = HOJE.replace(day=1)
@@ -32,8 +32,8 @@ def _contas_dela(s):
     return a, b, c
 
 
-def _despesa(s, conta, mes, nome="Despesa", valor=10000, fixa=False):
-    d = Despesa(conta_id=conta.id, mes=mes, nome=nome, valor_centavos=valor, fixa=fixa)
+def _despesa(s, conta, mes, nome="Despesa", valor=10000, fixa=False, receita=False):
+    d = Lancamento(conta_id=conta.id, mes=mes, nome=nome, valor_centavos=valor, fixa=fixa, receita=receita)
     s.add(d)
     s.commit()
     return d
@@ -84,7 +84,7 @@ def test_cadastrar_as_tres_contas_pela_tela(cliente, sessao_db):
     assert (a.entrada, b.entrada, c.entrada) == (EntradaConta.FATURAMENTO, EntradaConta.TRANSFERENCIA, EntradaConta.NENHUMA)
     assert (b.origem_id, b.valor_fixo_centavos, b.rotulo_fixo) == (a.id, 180000, "Salário")
     html = cliente.get("/financeiro/contas").text
-    assert "Salário de R$ 1.800,00" in html and "vindo da conta Banco A" in html
+    assert "Salário de R$ 1.800,00" in html and "da conta Banco A" in html
 
 
 def test_so_uma_conta_recebe_o_faturamento(cliente, sessao_db):
@@ -111,10 +111,10 @@ def test_nome_da_conta_obrigatorio_e_sem_repetir(sessao_db):
     assert "nome" in contas.validar_conta(sessao_db, "banco a", "nenhuma", "", "", "")[0]
 
 
-def test_nome_do_valor_fixo_tem_padrao(sessao_db):
+def test_nome_da_transferencia_tem_padrao(sessao_db):
     a = _conta(sessao_db, "Banco A")
     _, dados = contas.validar_conta(sessao_db, "Banco B", "transferencia", str(a.id), "1800", "  ")
-    assert dados.rotulo_fixo == "Salário"
+    assert dados.rotulo_fixo == "Transferência fixa"
 
 
 # ---------- o mês na tela ----------
@@ -136,7 +136,7 @@ def test_mes_com_as_contas_dela(cliente, sessao_db):
 
     html = cliente.get("/financeiro").text
     assert "Faturamento de" in html and "R$ 3.000,00" in html
-    assert "Vem da conta Banco A" in html and "Vai para a conta Banco B" in html
+    assert "Transferência fixa da conta Banco A" in html and "Para a conta Banco B" in html
     assert "R$ 1.100,00" in html  # saldo do Banco A
     assert "R$ 1.700,00" in html  # saldo do Banco B
     assert "Total das despesas" in html
@@ -183,13 +183,13 @@ def test_virada_do_mes_traz_so_as_fixas(sessao_db):
     _despesa(sessao_db, c, MES_PASSADO, "Presente", 5000, fixa=False)
 
     contas.abrir_mes_atual(sessao_db, HOJE)
-    novas = sessao_db.exec(select(Despesa).where(Despesa.mes == MES).order_by(Despesa.id)).all()
+    novas = sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES).order_by(Lancamento.id)).all()
     assert [(d.conta_id, d.nome, d.valor_centavos, d.fixa) for d in novas] == [
         (a.id, "Aluguel", 90000, True), (c.id, "Internet", 12000, True)]
     salario = sessao_db.exec(select(Transferencia).where(Transferencia.mes == MES)).one()
     assert (salario.origem_id, salario.destino_id, salario.valor_centavos) == (a.id, b.id, 180000)
     # O mês passado continua como estava.
-    assert len(sessao_db.exec(select(Despesa).where(Despesa.mes == MES_PASSADO)).all()) == 3
+    assert len(sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES_PASSADO)).all()) == 3
 
 
 def test_abrir_o_mes_duas_vezes_nao_duplica(sessao_db):
@@ -198,7 +198,7 @@ def test_abrir_o_mes_duas_vezes_nao_duplica(sessao_db):
     _despesa(sessao_db, a, MES_PASSADO, "Aluguel", 90000, fixa=True)
     contas.abrir_mes_atual(sessao_db, HOJE)
     contas.abrir_mes_atual(sessao_db, HOJE)
-    assert len(sessao_db.exec(select(Despesa).where(Despesa.mes == MES)).all()) == 1
+    assert len(sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES)).all()) == 1
     assert len(sessao_db.exec(select(Transferencia).where(Transferencia.mes == MES)).all()) == 1
 
 
@@ -207,7 +207,7 @@ def test_mes_sem_uso_copia_do_ultimo_aberto(sessao_db):
     contas.abrir_mes_atual(sessao_db, RETRASADO)
     _despesa(sessao_db, a, RETRASADO, "Aluguel", 90000, fixa=True)
     contas.abrir_mes_atual(sessao_db, HOJE)  # pulou o mês passado
-    assert [d.nome for d in sessao_db.exec(select(Despesa).where(Despesa.mes == MES))] == ["Aluguel"]
+    assert [d.nome for d in sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES))] == ["Aluguel"]
 
 
 def test_despesa_fixa_excluida_nao_volta(sessao_db):
@@ -217,7 +217,7 @@ def test_despesa_fixa_excluida_nao_volta(sessao_db):
     sessao_db.delete(d)
     sessao_db.commit()
     contas.abrir_mes_atual(sessao_db, HOJE)
-    assert sessao_db.exec(select(Despesa).where(Despesa.mes == MES)).all() == []
+    assert sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES)).all() == []
 
 
 def test_conta_removida_nao_volta_no_mes_seguinte(sessao_db):
@@ -226,7 +226,7 @@ def test_conta_removida_nao_volta_no_mes_seguinte(sessao_db):
     _despesa(sessao_db, c, MES_PASSADO, "Internet", 12000, fixa=True)
     contas.remover_conta(sessao_db, c, MES_PASSADO)
     contas.abrir_mes_atual(sessao_db, HOJE)
-    assert sessao_db.exec(select(Despesa).where(Despesa.mes == MES)).all() == []
+    assert sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES)).all() == []
     assert c.id in {x.conta.id for x in contas.mes_na_tela(sessao_db, MES_PASSADO).cartoes}
     assert c.id not in {x.conta.id for x in contas.mes_na_tela(sessao_db, MES).cartoes}
 
@@ -241,9 +241,9 @@ def _form_despesa(conta, **campos):
 def test_adicionar_despesa_pelo_popup(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
     cliente.get("/financeiro")
-    resposta = cliente.post("/financeiro/despesas", data=_form_despesa(c), follow_redirects=False)
+    resposta = cliente.post("/financeiro/lancamentos", data=_form_despesa(c), follow_redirects=False)
     assert resposta.status_code == 303 and resposta.headers["location"].endswith(f"#conta-{c.id}")
-    d = sessao_db.exec(select(Despesa)).one()
+    d = sessao_db.exec(select(Lancamento)).one()
     assert (d.conta_id, d.mes, d.nome, d.valor_centavos, d.fixa, d.descricao) == (
         c.id, MES, "Internet", 12000, True, "Plano de 500 MB")
     html = cliente.get("/financeiro").text
@@ -253,17 +253,17 @@ def test_adicionar_despesa_pelo_popup(cliente, sessao_db):
 def test_despesa_invalida_reabre_o_popup(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
     cliente.get("/financeiro")
-    resposta = cliente.post("/financeiro/despesas", data=_form_despesa(c, nome=" ", valor="abc", tipo="variavel"))
+    resposta = cliente.post("/financeiro/lancamentos", data=_form_despesa(c, nome=" ", valor="abc", tipo="variavel"))
     assert resposta.status_code == 422
     assert "data-abrir" in resposta.text
-    assert "Informe o nome da despesa." in resposta.text and "Valor inválido" in resposta.text
+    assert "Informe o nome." in resposta.text and "Valor inválido" in resposta.text
     assert 'value="variavel" checked' in resposta.text
-    assert sessao_db.exec(select(Despesa)).all() == []
+    assert sessao_db.exec(select(Lancamento)).all() == []
 
 
 def test_nao_adiciona_em_mes_que_nao_foi_aberto(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
-    resposta = cliente.post("/financeiro/despesas", data=_form_despesa(c, mes=MES_PASSADO.strftime("%Y-%m")))
+    resposta = cliente.post("/financeiro/lancamentos", data=_form_despesa(c, mes=MES_PASSADO.strftime("%Y-%m")))
     assert resposta.status_code == 422
 
 
@@ -271,7 +271,7 @@ def test_editar_despesa_pelo_popup(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
     cliente.get("/financeiro")
     d = _despesa(sessao_db, c, MES, "Internet", 12000, fixa=True)
-    cliente.post(f"/financeiro/despesas/{d.id}", data=_form_despesa(c, nome="Internet nova", valor="99,90",
+    cliente.post(f"/financeiro/lancamentos/{d.id}", data=_form_despesa(c, nome="Internet nova", valor="99,90",
                                                                    tipo="variavel", descricao=""))
     sessao_db.refresh(d)
     assert (d.nome, d.valor_centavos, d.fixa, d.descricao) == ("Internet nova", 9990, False, None)
@@ -281,7 +281,7 @@ def test_editar_na_linha_salva_sem_recarregar(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
     cliente.get("/financeiro")
     d = _despesa(sessao_db, c, MES, "Internet", 12000)
-    resposta = cliente.post(f"/financeiro/despesas/{d.id}/rapido", data={"nome": "Luz", "valor": "250"})
+    resposta = cliente.post(f"/financeiro/lancamentos/{d.id}/rapido", data={"nome": "Luz", "valor": "250"})
     assert resposta.status_code == 204
     sessao_db.refresh(d)
     assert (d.nome, d.valor_centavos) == ("Luz", 25000)
@@ -291,7 +291,7 @@ def test_editar_na_linha_recusa_valor_errado(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
     cliente.get("/financeiro")
     d = _despesa(sessao_db, c, MES, "Internet", 12000)
-    resposta = cliente.post(f"/financeiro/despesas/{d.id}/rapido", data={"nome": "Internet", "valor": "12x"})
+    resposta = cliente.post(f"/financeiro/lancamentos/{d.id}/rapido", data={"nome": "Internet", "valor": "12x"})
     assert resposta.status_code == 422 and "Valor inválido" in resposta.json()["erro"]
     sessao_db.refresh(d)
     assert d.valor_centavos == 12000
@@ -301,9 +301,9 @@ def test_excluir_despesa(cliente, sessao_db):
     _, _, c = _contas_dela(sessao_db)
     cliente.get("/financeiro")
     d = _despesa(sessao_db, c, MES, "Internet", 12000)
-    resposta = cliente.post(f"/financeiro/despesas/{d.id}/excluir", follow_redirects=False)
+    resposta = cliente.post(f"/financeiro/lancamentos/{d.id}/excluir", follow_redirects=False)
     assert resposta.status_code == 303
-    assert sessao_db.exec(select(Despesa)).all() == []
+    assert sessao_db.exec(select(Lancamento)).all() == []
 
 
 # ---------- valor fixo (salário) ----------
@@ -390,3 +390,48 @@ def test_remover_quem_recebe_o_salario_tira_o_salario_do_mes(cliente, sessao_db)
 def test_valor_com_sinal():
     assert financeiro.reais_com_sinal(-10000) == "−R$ 100,00"
     assert financeiro.reais_com_sinal(123456) == "R$ 1.234,56"
+
+
+# ---------- entradas lançadas à mão e opções que servem para todos ----------
+
+def test_lancar_entrada_avulsa(cliente, sessao_db):
+    _, _, c = _contas_dela(sessao_db)
+    cliente.get("/financeiro")
+    resposta = cliente.post("/financeiro/lancamentos", data=_form_despesa(c, natureza="entrada", nome="Aluguel recebido",
+                                                                         valor="900", tipo="fixa", descricao=""),
+                            follow_redirects=False)
+    assert resposta.status_code == 303
+    item = sessao_db.exec(select(Lancamento)).one()
+    assert (item.receita, item.nome, item.valor_centavos) == (True, "Aluguel recebido", 90000)
+    _despesa(sessao_db, c, MES, "Internet", 12000)
+    cartao = _cartao(contas.mes_na_tela(sessao_db, HOJE), c)
+    assert cartao.tem_entrada and cartao.total_entradas == 90000 and cartao.saldo == 90000 - 12000
+    html = cliente.get("/financeiro").text
+    assert "Aluguel recebido" in html and "Saldo do mês" in html
+
+
+def test_entrada_fixa_volta_no_mes_seguinte(sessao_db):
+    _, _, c = _contas_dela(sessao_db)
+    contas.abrir_mes_atual(sessao_db, MES_PASSADO)
+    _despesa(sessao_db, c, MES_PASSADO, "Rendimento", 5000, fixa=True, receita=True)
+    _despesa(sessao_db, c, MES_PASSADO, "Venda avulsa", 7000, fixa=False, receita=True)
+    contas.abrir_mes_atual(sessao_db, HOJE)
+    novos = sessao_db.exec(select(Lancamento).where(Lancamento.mes == MES)).all()
+    assert [(i.nome, i.receita) for i in novos] == [("Rendimento", True)]
+
+
+def test_conta_sem_entrada_oferece_lancar_entrada(cliente, sessao_db):
+    _contas_dela(sessao_db)
+    html = cliente.get("/financeiro").text
+    assert "Lançar uma entrada nesta conta" in html and "Total das despesas" in html
+
+
+def test_opcoes_de_entrada_nao_falam_de_consultorio():
+    for texto in [*contas.ROTULO_ENTRADA.values(), *contas.AJUDA_ENTRADA.values()]:
+        assert "consultório" not in texto.lower() and "terapeuta" not in texto.lower()
+
+
+def test_tela_de_contas_explica_cada_opcao(cliente):
+    html = cliente.get("/financeiro/contas").text
+    assert "Faturamento do sistema" in html and "Transferência fixa de outra conta" in html
+    assert "Sem entrada automática" in html and "pró-labore" in html

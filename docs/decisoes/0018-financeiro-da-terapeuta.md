@@ -22,7 +22,7 @@ relatório. O código também deve servir para outra pessoa, com outros bancos e
   - **valor fixo de outra conta**, com nome (ex.: "Salário"), valor e conta de origem. Na conta que recebe
     ele aparece travado. Na conta de onde sai, ele aparece como uma linha editável;
   - **nenhum**: a conta só paga despesas.
-- **Saldo** = entrada − valores fixos que saem − despesas. Conta sem entrada mostra "Total das despesas".
+- **Saldo** = entradas − transferências que saem − despesas. Conta sem entrada mostra "Total das despesas".
   O saldo pode ficar negativo e aparece em vermelho.
 - **Despesa**: nome, valor, fixa ou variável e descrição. Nome e valor se editam na própria linha:
   - os totais mudam enquanto ela digita;
@@ -41,6 +41,22 @@ relatório. O código também deve servir para outra pessoa, com outros bancos e
   - conta sem histórico é apagada.
 - **Relatório** = a própria tela, com "Imprimir ou salvar PDF". Na impressão os botões somem e os campos viram texto.
 - Valores em centavos inteiros, como no ADR 0010.
+
+### Revisão de 2026-12-11: serve para qualquer pessoa ou empresa
+
+- As opções de "Minhas contas" deixaram de falar de consultório. Agora são: "Faturamento do sistema",
+  "Transferência fixa de outra conta" (salário, pró-labore, retirada dos sócios, reserva) e "Sem entrada
+  automática". Cada opção tem uma explicação embaixo.
+- **Entradas avulsas:** em qualquer conta se lança uma entrada à mão, como aluguel recebido, venda ou
+  rendimento. Ela pode ser fixa ou variável, como as despesas. A tabela `despesa` virou `lancamento`,
+  com o campo `receita`.
+- **Hierarquia visual** de cada conta, do maior para o menor:
+  1. **Conta:** nome em destaque e, embaixo, o que entra nela sozinho.
+  2. **Grupos:** Entradas, Transferências que saem e Despesas. Cada um tem título pequeno, o subtotal à
+     direita e espaço entre os grupos.
+  3. **Linhas:** nome e detalhe à esquerda, valor à direita, lápis e lixeira discretos.
+  4. **Fechamento:** o botão de adicionar fecha o próprio grupo, e o saldo fica numa faixa colorida no pé
+     do cartão, longe dos botões.
 
 ## Consequências
 

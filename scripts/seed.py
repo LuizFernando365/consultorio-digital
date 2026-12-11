@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from faker import Faker
 from sqlmodel import Session, func, select
 
-from app import config, migracao
+from app import cadastro, config, migracao
 from app.db import criar_engine
 from app.models import OrigemSessao, Paciente, Sessao, StatusPaciente, StatusPagamento
 from app.servicos import idade
@@ -41,7 +41,13 @@ def popular(sessao_db: Session, n_pacientes: int = 50, semente: int = 42) -> Non
             responsavel=f"{fake.first_name()} {fake.last_name()}" if idade(nascimento, hoje) < 18 else None,
             data_inicio=inicio,
             status=status,
-            endereco=f"{fake.street_address()}, {fake.bairro()}, {fake.city()}",
+            cpf=cadastro.so_digitos(fake.cpf()),
+            cep=cadastro.so_digitos(fake.postcode()),
+            logradouro=fake.street_name(),
+            numero=fake.building_number(),
+            bairro=fake.bairro(),
+            cidade=fake.city(),
+            uf=fake.estado_sigla(),
         )
         sessao_db.add(paciente)
         sessao_db.flush()  # gera o id do paciente

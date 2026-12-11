@@ -10,6 +10,38 @@
     value="{{ centavos | valor_campo }}" data-salvo="{{ centavos | valor_campo }}" aria-label="{{ rotulo }}" {{ extra | safe }}></span>
 {%- endmacro %}
 
+{#- Uma despesa ou entrada lançada à mão: nome e valor editáveis na linha, lápis e lixeira. -#}
+{% macro linha_lancamento(item, conta) -%}
+  {% set tipo_nome = "entrada" if item.receita else "despesa" %}
+  <li class="linha-conta lancamento" data-linha>
+    <span class="linha-nome">
+      <input class="campo-nome" value="{{ item.nome }}" data-salvo="{{ item.nome }}" maxlength="80" autocomplete="off"
+             aria-label="Nome da {{ tipo_nome }}" data-salvar="/financeiro/lancamentos/{{ item.id }}/rapido">
+      <small class="suave"><span class="pilula {{ 'pilula-petroleo' if item.fixa else 'pilula-neutra' }}">{{ ("Fixa" if item.fixa else "Variável") }}</span>
+        {%- if item.descricao %} {{ item.descricao }}{% endif %}</small>
+    </span>
+    {{ campo_valor(item.valor_centavos, "Valor de " ~ item.nome,
+                   ('data-receita' if item.receita else 'data-despesa') ~ ' data-salvar="/financeiro/lancamentos/%d/rapido"' % item.id) }}
+    <span class="linha-acoes so-tela">
+      <button type="button" class="botao-icone" aria-label="Editar {{ item.nome }}" data-editar
+              data-id="{{ item.id }}" data-conta-nome="{{ conta.nome }}" data-natureza="{{ tipo_nome }}"
+              data-nome="{{ item.nome }}" data-valor="{{ item.valor_centavos | valor_campo }}"
+              data-tipo="{{ 'fixa' if item.fixa else 'variavel' }}" data-descricao="{{ item.descricao or '' }}">{{ icone("lapis", 16) }}</button>
+      <form method="post" action="/financeiro/lancamentos/{{ item.id }}/excluir"
+            onsubmit="return confirm(this.dataset.confirmar)"
+            data-confirmar="Excluir {{ item.nome }}?{% if item.fixa %} É fixa: também não volta nos próximos meses.{% endif %}">
+        <button type="submit" class="botao-icone" aria-label="Excluir {{ item.nome }}">{{ icone("lixeira", 16) }}</button>
+      </form>
+    </span>
+    <small class="erro-linha" role="alert"></small>
+  </li>
+{%- endmacro %}
+
+{% macro botao_adicionar(conta, natureza, texto, classe) -%}
+  <button type="button" class="{{ classe }} so-tela" data-adicionar data-natureza="{{ natureza }}"
+          data-conta-id="{{ conta.id }}" data-conta-nome="{{ conta.nome }}">{{ icone("mais", 16) }} {{ texto }}</button>
+{%- endmacro %}
+
 {% block conteudo %}
 {% if aviso %}<p class="aviso" role="status">{{ icone("check", 18) }} {{ aviso }}</p>{% endif %}
 
@@ -38,8 +70,8 @@
     {{ icone("financeiro", 36) }}
     {% if not tem_contas %}
     <p>Nenhuma conta cadastrada ainda.</p>
-    <p class="suave">Cadastre as suas contas e diga como o dinheiro entra em cada uma: o faturamento do consultório,
-      um valor fixo vindo de outra conta (como o salário) ou nenhum.</p>
+    <p class="suave">Cadastre as suas contas e diga como o dinheiro entra em cada uma: o faturamento do sistema,
+      uma transferência fixa de outra conta (salário, pró-labore, reserva) ou só lançamentos à mão.</p>
     <a class="botao-primario" href="/financeiro/contas">{{ icone("mais", 18) }} Cadastrar minhas contas</a>
     {% elif not painel.aberto %}
     <p>Nada registrado em {{ nome_mes | lower }}.</p>
@@ -52,67 +84,75 @@
 {% else %}
 <div class="contas-mes">
   {% for c in painel.cartoes %}
+  {% set mostra_entradas = c.tem_entrada or c.conta.entrada != EntradaConta.NENHUMA %}
   <section class="cartao conta-financeira" id="conta-{{ c.conta.id }}" data-conta data-tem-entrada="{{ 'sim' if c.tem_entrada else 'nao' }}">
-    <header class="cartao-topo">
-      <h2>{{ c.conta.nome }}</h2>
+    {# Nível 1: a conta #}
+    <header class="conta-cabecalho">
+      <div>
+        <h2>{{ c.conta.nome }}</h2>
+        <p class="conta-tipo">{{ ROTULO_ENTRADA[c.conta.entrada] }}</p>
+      </div>
       {% if not c.conta.ativa %}<span class="pilula pilula-neutra">Conta removida</span>{% endif %}
     </header>
 
-    <ul class="linhas-conta">
-      {% if c.faturamento is not none %}
-      <li class="linha-conta entrada">
-        <span class="linha-nome">Faturamento de {{ MESES[painel.mes.month - 1] | lower }}
-          <small class="suave">Sessões pagas no mês</small></span>
-        <strong class="linha-valor" data-entrada="{{ c.faturamento }}">{{ c.faturamento | reais }}</strong>
-      </li>
-      {% endif %}
-      {% for t in c.entradas %}
-      <li class="linha-conta entrada">
-        <span class="linha-nome">{{ t.rotulo }} <small class="suave">Vem da conta {{ painel.nomes[t.origem_id] }}</small></span>
-        <strong class="linha-valor" data-entrada="{{ t.valor_centavos }}" data-espelho="{{ t.id }}">{{ t.valor_centavos | reais }}</strong>
-      </li>
-      {% endfor %}
-      {% for t in c.saidas %}
-      <li class="linha-conta saida" data-linha>
-        <span class="linha-nome">{{ t.rotulo }} <small class="suave">Vai para a conta {{ painel.nomes[t.destino_id] }}</small></span>
-        {{ campo_valor(t.valor_centavos, t.rotulo ~ " para " ~ painel.nomes[t.destino_id],
-                       'data-saida data-salvar="/financeiro/transferencias/%d/valor" data-transferencia="%d"' % (t.id, t.id)) }}
-        <small class="erro-linha" role="alert"></small>
-      </li>
-      {% endfor %}
-      {% for d in c.despesas %}
-      <li class="linha-conta despesa" data-linha>
-        <span class="linha-nome">
-          <input class="campo-nome" value="{{ d.nome }}" data-salvo="{{ d.nome }}" maxlength="80" autocomplete="off"
-                 aria-label="Nome da despesa" data-salvar="/financeiro/despesas/{{ d.id }}/rapido">
-          <small class="suave"><span class="pilula {{ 'pilula-petroleo' if d.fixa else 'pilula-neutra' }}">{{ "Fixa" if d.fixa else "Variável" }}</span>
-            {%- if d.descricao %} {{ d.descricao }}{% endif %}</small>
-        </span>
-        {{ campo_valor(d.valor_centavos, "Valor de " ~ d.nome, 'data-despesa data-salvar="/financeiro/despesas/%d/rapido"' % d.id) }}
-        <span class="linha-acoes so-tela">
-          <button type="button" class="botao-icone" aria-label="Editar {{ d.nome }}" data-editar
-                  data-id="{{ d.id }}" data-conta-id="{{ c.conta.id }}" data-conta-nome="{{ c.conta.nome }}"
-                  data-nome="{{ d.nome }}" data-valor="{{ d.valor_centavos | valor_campo }}"
-                  data-tipo="{{ 'fixa' if d.fixa else 'variavel' }}" data-descricao="{{ d.descricao or '' }}">{{ icone("lapis", 16) }}</button>
-          <form method="post" action="/financeiro/despesas/{{ d.id }}/excluir"
-                onsubmit="return confirm(this.dataset.confirmar)"
-                data-confirmar="Excluir a despesa {{ d.nome }}?{% if d.fixa %} Ela é fixa: também não volta nos próximos meses.{% endif %}">
-            <button type="submit" class="botao-icone" aria-label="Excluir {{ d.nome }}">{{ icone("lixeira", 16) }}</button>
-          </form>
-        </span>
-        <small class="erro-linha" role="alert"></small>
-      </li>
-      {% endfor %}
-      {% if not c.despesas and not c.saidas and not c.tem_entrada %}
-      <li class="linha-conta vazia suave">Nenhuma despesa.</li>
-      {% endif %}
-    </ul>
+    {# Nível 2: os grupos, cada um com o seu subtotal #}
+    {% if mostra_entradas %}
+    <div class="grupo-conta">
+      <h3 class="grupo-titulo"><span>Entradas</span><strong data-subtotal="entradas">{{ c.total_entradas | reais }}</strong></h3>
+      <ul class="linhas-conta">
+        {% if c.faturamento is not none %}
+        <li class="linha-conta automatica">
+          <span class="linha-nome">Faturamento de {{ MESES[painel.mes.month - 1] | lower }}
+            <small class="suave">Atendimentos pagos registrados no sistema</small></span>
+          <strong class="linha-valor" data-entrada="{{ c.faturamento }}">{{ c.faturamento | reais }}</strong>
+        </li>
+        {% endif %}
+        {% for t in c.entradas %}
+        <li class="linha-conta automatica">
+          <span class="linha-nome">{{ t.rotulo }} <small class="suave">Transferência fixa da conta {{ painel.nomes[t.origem_id] }}</small></span>
+          <strong class="linha-valor" data-entrada="{{ t.valor_centavos }}" data-espelho="{{ t.id }}">{{ t.valor_centavos | reais }}</strong>
+        </li>
+        {% endfor %}
+        {% for r in c.receitas %}{{ linha_lancamento(r, c.conta) }}{% endfor %}
+      </ul>
+      {{ botao_adicionar(c.conta, "entrada", "Adicionar entrada", "adicionar-secundario") }}
+    </div>
+    {% endif %}
 
-    <button type="button" class="botao-contorno adicionar-despesa so-tela" data-adicionar
-            data-conta-id="{{ c.conta.id }}" data-conta-nome="{{ c.conta.nome }}">{{ icone("mais", 16) }} Adicionar despesa</button>
+    {% if c.saidas %}
+    <div class="grupo-conta">
+      <h3 class="grupo-titulo"><span>Transferências que saem</span><strong data-subtotal="saidas">{{ c.total_saidas | reais }}</strong></h3>
+      <ul class="linhas-conta">
+        {% for t in c.saidas %}
+        <li class="linha-conta saida" data-linha>
+          <span class="linha-nome">{{ t.rotulo }} <small class="suave">Para a conta {{ painel.nomes[t.destino_id] }}</small></span>
+          {{ campo_valor(t.valor_centavos, t.rotulo ~ " para " ~ painel.nomes[t.destino_id],
+                         'data-saida data-salvar="/financeiro/transferencias/%d/valor" data-transferencia="%d"' % (t.id, t.id)) }}
+          <small class="erro-linha" role="alert"></small>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
 
+    <div class="grupo-conta">
+      <h3 class="grupo-titulo"><span>Despesas</span><strong data-subtotal="despesas">{{ c.total_despesas | reais }}</strong></h3>
+      {% if c.despesas %}
+      <ul class="linhas-conta">
+        {% for d in c.despesas %}{{ linha_lancamento(d, c.conta) }}{% endfor %}
+      </ul>
+      {% else %}
+      <p class="grupo-vazio suave">Nenhuma despesa neste mês.</p>
+      {% endif %}
+      {{ botao_adicionar(c.conta, "despesa", "Adicionar despesa", "adicionar-principal") }}
+      {% if not mostra_entradas %}
+      {{ botao_adicionar(c.conta, "entrada", "Lançar uma entrada nesta conta", "adicionar-texto") }}
+      {% endif %}
+    </div>
+
+    {# Nível 4: o resultado do mês, separado de tudo #}
     <footer class="total-conta">
-      <span>{{ "Saldo" if c.tem_entrada else "Total das despesas" }}</span>
+      <span>{{ "Saldo do mês" if c.tem_entrada else "Total das despesas" }}</span>
       {% set valor_total = c.saldo if c.tem_entrada else c.total_despesas %}
       <strong data-total class="{{ 'negativo' if valor_total < 0 }}">{{ valor_total | reais_sinal }}</strong>
     </footer>
@@ -120,17 +160,19 @@
   {% endfor %}
 </div>
 
-<dialog id="dialogo-despesa" class="dialogo-despesa"{% if dialogo %} data-abrir{% endif %}>
+{% set e = dialogo.erros if dialogo else {} %}
+{% set receita = dialogo.receita if dialogo else false %}
+<dialog id="dialogo-lancamento" class="dialogo-lancamento"{% if dialogo %} data-abrir{% endif %}>
   <article>
     <header>
-      <h3 data-titulo>{% if dialogo and dialogo.despesa_id %}Editar despesa{% else %}Adicionar despesa{% endif %}</h3>
+      <h3 data-titulo>{% if dialogo and dialogo.lancamento_id %}Editar{% else %}Adicionar{% endif %} {{ "entrada" if receita else "despesa" }}</h3>
       <p class="suave" data-conta-nome>{% if dialogo %}Conta {{ dialogo.conta_nome }}{% endif %}</p>
     </header>
-    {% set e = dialogo.erros if dialogo else {} %}
-    <form method="post" action="{{ '/financeiro/despesas/%s' % dialogo.despesa_id if dialogo and dialogo.despesa_id else '/financeiro/despesas' }}" novalidate>
+    <form method="post" action="{{ '/financeiro/lancamentos/%s' % dialogo.lancamento_id if dialogo and dialogo.lancamento_id else '/financeiro/lancamentos' }}" novalidate>
       <input type="hidden" name="conta_id" value="{{ dialogo.conta_id if dialogo else '' }}">
       <input type="hidden" name="mes" value="{{ painel.mes.strftime('%Y-%m') }}">
-      <label>Nome da despesa
+      <input type="hidden" name="natureza" value="{{ 'entrada' if receita else 'despesa' }}">
+      <label><span data-rotulo-nome>Nome da {{ "entrada" if receita else "despesa" }}</span>
         <input name="nome" maxlength="80" autocomplete="off" required value="{{ dialogo.nome if dialogo else '' }}"
                {% if e.nome %}aria-invalid="true"{% endif %}>
         {% if e.nome %}<small class="erro">{{ e.nome }}</small>{% endif %}
@@ -141,7 +183,7 @@
         {% if e.valor %}<small class="erro">{{ e.valor }}</small>{% endif %}
       </label>
       <fieldset class="segmentado">
-        <legend>Tipo</legend>
+        <legend>Repete todo mês?</legend>
         {% set tipo = dialogo.tipo if dialogo else 'fixa' %}
         <label><input type="radio" name="tipo" value="fixa"{% if tipo == 'fixa' %} checked{% endif %}><span>Fixa</span></label>
         <label><input type="radio" name="tipo" value="variavel"{% if tipo == 'variavel' %} checked{% endif %}><span>Variável</span></label>
@@ -154,7 +196,7 @@
       </label>
       <footer class="acoes">
         <button type="button" class="botao-contorno" data-fechar>Cancelar</button>
-        <button type="submit" class="botao-primario">Salvar despesa</button>
+        <button type="submit" class="botao-primario">Salvar</button>
       </footer>
     </form>
   </article>
