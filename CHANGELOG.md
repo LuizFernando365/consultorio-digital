@@ -7,6 +7,13 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-11
+
+### Corrigido
+
+- O pendrive de instalação não levava a lista de cidades (pasta `app/dados`): o sistema não abriria.
+- A atualização pelo `INSTALAR.bat` travava em pastas marcadas como somente leitura (o OneDrive marca assim).
+
 ## [1.1.0] - 2026-12-11
 
 Endereço completo com CPF e a nova seção Financeiro.
@@ -51,6 +58,7 @@ Primeira versão estável, com todo o escopo do v1 pronto para o piloto.
   (ADR 0016).
 - Dados fictícios para desenvolvimento com `scripts/seed.py` (Faker pt_BR, 50 pacientes).
 
-[Unreleased]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/LuizFernando365/consultorio-digital/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/LuizFernando365/consultorio-digital/releases/tag/v1.0.0

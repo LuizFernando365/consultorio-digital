@@ -1,6 +1,6 @@
 # Consultório Digital
 
-**Versão 1.1.0** · [O que mudou em cada versão](CHANGELOG.md)
+**Versão 1.1.1** · [O que mudou em cada versão](CHANGELOG.md)
 
 Prontuário local para uma terapeuta. Roda no notebook dela e é usado pelo navegador, em `localhost`.
 Nenhum dado de paciente sai do computador: o banco é criptografado, e o ditado e a IA rodam localmente.
